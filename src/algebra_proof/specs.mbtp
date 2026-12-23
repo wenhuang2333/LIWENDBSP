@@ -1,0 +1,25 @@
+///|
+/// Pure indicator returning 1L when w > 0L and 0L otherwise.
+fn ind_pos(w : Int64) -> Int64 {
+  if w > 0L {
+    1L
+  } else {
+    0L
+  }
+}
+
+///|
+/// Expected 1D H transition operator: distinct(old + delta) - distinct(old).
+fn expected_h(old_w : Int64, delta_w : Int64) -> Int64 {
+  ind_pos(old_w + delta_w) - ind_pos(old_w)
+}
+
+///|
+/// Expected active flag (1L iff presence > 0L) for GroupBy emission proof.
+fn expected_group_active(presence : Int64) -> Int64 {
+  if presence > 0L {
+    1L
+  } else {
+    0L
+  }
+}

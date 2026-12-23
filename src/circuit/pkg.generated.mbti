@@ -1,0 +1,126 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/circuit"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn assert_same_scope(Int32, Int32) -> Unit raise CircuitError
+
+pub fn raise_weight_overflow(Int32, Int64, Int64) -> Unit raise CircuitError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror CircuitError {
+  MaxIterationsExceeded(Int32, Int32)
+  AlgebraicCycleWithoutDelay(Array[Int32])
+  CrossScopeStreamViolation(Int32, Int32)
+  WeightOverflow(Int32, Int64, Int64)
+}
+pub fn CircuitError::equal(Self, Self) -> Bool
+pub fn CircuitError::to_string(Self) -> String
+pub impl Show for CircuitError
+
+// Types and methods
+type ChildCircuit
+pub fn ChildCircuit::finalize(Self, label? : String, inputs? : Array[Int32]) -> Int32
+pub fn ChildCircuit::last_iterations(Self) -> Int32
+pub fn ChildCircuit::parent(Self) -> RootCircuit
+pub fn ChildCircuit::record_feedback_edge(Self, Int32, Int32) -> Unit
+pub fn ChildCircuit::register_feedback_commit(Self, () -> Unit, () -> Bool) -> Unit
+pub fn ChildCircuit::register_nested_node(Self, String, Array[Int32], (Int32) -> Unit raise CircuitError, compact_hook? : (() -> Unit)?, live_keys_hook? : (() -> Int32)?, metrics_hook? : (() -> (Int32, Int32))?) -> Int32
+pub fn ChildCircuit::register_outer_start_hook(Self, () -> Unit) -> Unit
+pub fn ChildCircuit::register_pending_check(Self, (Int32) -> Bool) -> Unit
+pub fn ChildCircuit::scope_id(Self) -> Int32
+pub fn ChildCircuit::set_max_iterations(Self, Int32) -> Unit
+
+pub struct CircuitEdge {
+  from_node : Int32
+  to_node : Int32
+  is_feedback : Bool
+}
+
+type CircuitGraph
+pub fn CircuitGraph::add_feedback_edge(Self, Int32, Int32) -> Unit
+pub fn CircuitGraph::add_node(Self, Int32, String, Int32, Array[Int32]) -> Unit
+pub fn CircuitGraph::edge_count(Self) -> Int32
+pub fn CircuitGraph::edges(Self) -> Array[CircuitEdge]
+pub fn CircuitGraph::explain_summary(Self) -> String
+pub fn CircuitGraph::new() -> Self
+pub fn CircuitGraph::node_count(Self) -> Int32
+pub fn CircuitGraph::nodes(Self) -> Array[CircuitNodeMeta]
+pub fn CircuitGraph::record_shared_hit(Self) -> Unit
+pub fn CircuitGraph::shared_arrangement_hits(Self) -> Int32
+pub fn CircuitGraph::to_dot(Self) -> String
+pub fn CircuitGraph::to_json_string(Self) -> String
+pub fn CircuitGraph::validate_no_algebraic_cycles(Self) -> Unit raise CircuitError
+
+pub struct CircuitNodeMeta {
+  id : Int32
+  op_name : String
+  scope_id : Int32
+  inputs : Array[Int32]
+}
+
+pub(all) struct InputHandle[T] {
+  pending : @ref.Ref[T]
+  node_id : Int32
+}
+pub fn[T] InputHandle::pending_ref(Self[T]) -> @ref.Ref[T]
+pub fn[T] InputHandle::set(Self[T], T) -> Unit
+
+pub(all) struct OutputHandle[T] {
+  slot : @ref.Ref[T]
+  node_id : Int32
+}
+pub fn[T] OutputHandle::read(Self[T]) -> T
+
+type RootCircuit
+pub fn RootCircuit::alloc_node_id(Self) -> Int32
+pub fn RootCircuit::alloc_scope_id(Self) -> Int32
+pub fn RootCircuit::clear_observer(Self) -> Unit
+pub fn RootCircuit::compact(Self) -> Unit
+pub fn RootCircuit::emit_observer_event(Self, StepNodeEvent) -> Unit
+pub fn RootCircuit::graph(Self) -> CircuitGraph
+pub fn RootCircuit::has_observer(Self) -> Bool
+pub fn RootCircuit::last_nested_iters(Self) -> Int32
+pub fn RootCircuit::lookup_arrangement(Self, Int32, String) -> Int32?
+pub fn RootCircuit::new() -> Self
+pub fn RootCircuit::new_child_circuit(Self, max_iterations? : Int32) -> ChildCircuit
+pub fn RootCircuit::record_shared_hit(Self) -> Unit
+pub fn RootCircuit::register_arrangement(Self, Int32, String, Int32) -> Unit
+pub fn RootCircuit::register_compact_hook(Self, () -> Unit) -> Unit
+pub fn RootCircuit::register_live_keys_hook(Self, () -> Int32) -> Unit
+pub fn RootCircuit::register_node(Self, String, Array[Int32], () -> Unit raise CircuitError, compact_hook? : (() -> Unit)?, live_keys_hook? : (() -> Int32)?, metrics_hook? : (() -> (Int32, Int32))?) -> Int32
+pub fn RootCircuit::register_post_step_clear(Self, () -> Unit) -> Unit
+pub fn RootCircuit::register_source_node(Self, String) -> Int32
+pub fn RootCircuit::set_auto_compact_interval(Self, Int64) -> Unit
+pub fn RootCircuit::set_last_nested_iters(Self, Int32) -> Unit
+pub fn RootCircuit::set_observer(Self, (StepNodeEvent) -> Unit) -> Unit
+pub fn RootCircuit::step(Self) -> Unit raise CircuitError
+pub fn RootCircuit::tick(Self) -> Int64
+pub fn RootCircuit::total_live_state_entries(Self) -> Int32
+
+pub struct StepNodeEvent {
+  tick : Int64
+  scope_id : Int32
+  iter : Int32
+  node_id : Int32
+  op_name : String
+  in_delta_len : Int32
+  out_delta_len : Int32
+  live_state_keys : Int32
+  elapsed_us : Double
+}
+
+pub(all) struct Stream[T] {
+  slot : @ref.Ref[T]
+  node_id : Int32
+  scope_id : Int32
+}
+
+// Type aliases
+
+// Traits

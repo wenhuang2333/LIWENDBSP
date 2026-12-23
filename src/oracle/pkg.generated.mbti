@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/oracle"
+
+import {
+  "liwen/liwendbsp/src/algebra",
+}
+
+// Values
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB] batch_antijoin(@algebra.ZSet[(K, VA)], @algebra.ZSet[(K, VB)]) -> @algebra.ZSet[(K, VA)]
+
+pub fn[K : Eq + Hash] batch_distinct(@algebra.ZSet[K]) -> @algebra.ZSet[K]
+
+pub fn[V : Eq + Hash] batch_even_odd_reach(@algebra.ZSet[V], @algebra.ZSet[V], @algebra.ZSet[(V, V)]) -> (@algebra.ZSet[V], @algebra.ZSet[V], @algebra.ZSet[V])
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB : Eq + Hash, R : Eq + Hash] batch_full_outer_join(@algebra.ZSet[(K, VA)], @algebra.ZSet[(K, VB)], (K, VA, VB) -> R, (K, VA) -> R, (K, VB) -> R) -> @algebra.ZSet[R]
+
+pub fn[K : Eq + Hash, V] batch_group_by_count(@algebra.ZSet[(K, V)]) -> @algebra.ZSet[(K, Int64)]
+
+pub fn[K : Eq + Hash, V : Eq + Hash] batch_group_by_count_distinct(@algebra.ZSet[(K, V)]) -> @algebra.ZSet[(K, Int64)]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] batch_group_by_max(@algebra.ZSet[(K, V)]) -> @algebra.ZSet[(K, V)]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] batch_group_by_median(@algebra.ZSet[(K, V)]) -> @algebra.ZSet[(K, V)]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] batch_group_by_min(@algebra.ZSet[(K, V)]) -> @algebra.ZSet[(K, V)]
+
+pub fn[K : Eq + Hash] batch_group_by_sum(@algebra.ZSet[(K, Int64)]) -> @algebra.ZSet[(K, Int64)]
+
+pub fn[K : Eq, VA, VB, R : Eq + Hash] batch_join(@algebra.ZSet[(K, VA)], @algebra.ZSet[(K, VB)], (K, VA, VB) -> R) -> @algebra.ZSet[R]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB, R : Eq + Hash] batch_left_join(@algebra.ZSet[(K, VA)], @algebra.ZSet[(K, VB)], (K, VA, VB) -> R, (K, VA) -> R) -> @algebra.ZSet[R]
+
+pub fn[V : Eq + Hash] batch_reachability(@algebra.ZSet[V], @algebra.ZSet[(V, V)]) -> @algebra.ZSet[V]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB] batch_semi_join(@algebra.ZSet[(K, VA)], @algebra.ZSet[(K, VB)]) -> @algebra.ZSet[(K, VA)]
+
+pub fn[V : Eq + Hash + Compare] batch_top_k_distinct(@algebra.ZSet[V], Int32) -> @algebra.ZSet[V]
+
+pub fn[V : Eq + Hash + Compare] batch_top_k_weighted(@algebra.ZSet[V], Int32) -> @algebra.ZSet[V]
+
+pub fn[V : Eq + Hash] batch_transitive_closure(@algebra.ZSet[(V, V)]) -> @algebra.ZSet[(V, V)]
+
+pub fn[P : Eq + Hash] batch_watermark_filter(@algebra.ZSet[(Int64, P)], Int64) -> @algebra.ZSet[(Int64, P)]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

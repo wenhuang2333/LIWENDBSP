@@ -1,0 +1,14 @@
+import {
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/builtin",
+  "moonbitlang/core/env",
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "liwen/liwendbsp/src/datalog",
+  "liwen/liwendbsp/src/operators",
+  "liwen/liwendbsp/src/oracle",
+  "liwen/liwendbsp/src/sql",
+}
+
+pkgtype(kind: "executable")

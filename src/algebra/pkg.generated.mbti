@@ -1,0 +1,168 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/algebra"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/cmp",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn checked_add_weight(Int64, Int64) -> Int64 raise WeightOverflowError
+
+pub fn checked_mul_weight(Int64, Int64) -> Int64 raise WeightOverflowError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror WeightOverflowError {
+  Overflow(Int64, Int64)
+}
+pub fn WeightOverflowError::equal(Self, Self) -> Bool
+pub fn WeightOverflowError::to_string(Self) -> String
+pub impl Show for WeightOverflowError
+
+// Types and methods
+type IndexedZSet[K, V]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::add(Self[K, V], Self[K, V]) -> Self[K, V]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::add_in_place(Self[K, V], Self[K, V]) -> Unit
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::add_kv(Self[K, V], K, V, Int64) -> Unit
+pub fn[K, V] IndexedZSet::bucket_count(Self[K, V]) -> Int32
+pub fn[K, V] IndexedZSet::check_sparse_invariant(Self[K, V]) -> Bool
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::copy(Self[K, V]) -> Self[K, V]
+pub fn[K, V] IndexedZSet::each_bucket(Self[K, V], (K, ZSet[V]) -> Unit raise?) -> Unit raise?
+pub fn[K, V] IndexedZSet::each_entry(Self[K, V], (K, V, Int64) -> Unit raise?) -> Unit raise?
+pub fn[K, V] IndexedZSet::empty() -> Self[K, V]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::equal(Self[K, V], Self[K, V]) -> Bool
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::flatten(Self[K, V]) -> ZSet[(K, V)]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::from_array(ArrayView[(K, V, Int64)]) -> Self[K, V]
+pub fn[K : Eq + Hash, V] IndexedZSet::get_bucket(Self[K, V], K) -> ZSet[V]?
+pub fn[K, V] IndexedZSet::is_empty(Self[K, V]) -> Bool
+pub fn[K : Eq + Hash, V] IndexedZSet::keys_zset(Self[K, V]) -> ZSet[K]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::maybe_compact(Self[K, V]) -> Unit
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::neg(Self[K, V]) -> Self[K, V]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::sub(Self[K, V], Self[K, V]) -> Self[K, V]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::sub_in_place(Self[K, V], Self[K, V]) -> Unit
+pub fn[K, V] IndexedZSet::total_entries(Self[K, V]) -> Int32
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedZSet::weight(Self[K, V], K, V) -> Int64
+pub impl[K : Eq + Hash, V : Eq + Hash] AddGroup for IndexedZSet[K, V]
+pub impl[K : Eq + Hash, V : Eq + Hash] Eq for IndexedZSet[K, V]
+
+type OrdIndexedZSet[K, V]
+pub fn[K : Compare, V : Eq + Hash] OrdIndexedZSet::add_kv(Self[K, V], K, V, Int64) -> Unit
+pub fn[K, V] OrdIndexedZSet::bucket_count(Self[K, V]) -> Int32
+pub fn[K, V] OrdIndexedZSet::check_sparse_invariant(Self[K, V]) -> Bool
+pub fn[K, V] OrdIndexedZSet::empty() -> Self[K, V]
+pub fn[K, V] OrdIndexedZSet::first(Self[K, V]) -> (K, ZSet[V])?
+pub fn[K, V] OrdIndexedZSet::is_empty(Self[K, V]) -> Bool
+pub fn[K, V] OrdIndexedZSet::last(Self[K, V]) -> (K, ZSet[V])?
+pub fn[K : Compare, V] OrdIndexedZSet::pop_before(Self[K, V], K) -> Array[(K, ZSet[V])]
+pub fn[K, V] OrdIndexedZSet::total_entries(Self[K, V]) -> Int32
+
+type OrdZSet[K]
+pub fn[K : Compare] OrdZSet::add_in_place(Self[K], Self[K]) -> Unit
+pub fn[K : Compare] OrdZSet::add_weight(Self[K], K, Int64) -> Unit
+pub fn[K] OrdZSet::check_sparse_invariant(Self[K]) -> Bool
+pub fn[K] OrdZSet::copy(Self[K]) -> Self[K]
+pub fn[K] OrdZSet::each(Self[K], (K, Int64) -> Unit raise?) -> Unit raise?
+pub fn[K] OrdZSet::empty() -> Self[K]
+pub fn[K : Eq] OrdZSet::equal(Self[K], Self[K]) -> Bool
+pub fn[K] OrdZSet::first(Self[K]) -> (K, Int64)?
+pub fn[K : Compare] OrdZSet::from_array(ArrayView[(K, Int64)]) -> Self[K]
+pub fn[K] OrdZSet::is_empty(Self[K]) -> Bool
+pub fn[K] OrdZSet::last(Self[K]) -> (K, Int64)?
+pub fn[K] OrdZSet::length(Self[K]) -> Int32
+pub fn[K : Compare] OrdZSet::neg(Self[K]) -> Self[K]
+pub fn[K] OrdZSet::pop_first(Self[K]) -> (K, Int64)?
+pub fn[K : Compare] OrdZSet::range_bounds(Self[K], @cmp.Bound[K], @cmp.Bound[K]) -> Iter2[K, Int64]
+pub fn[K] OrdZSet::to_sorted_array(Self[K]) -> Array[(K, Int64)]
+pub fn[K : Compare] OrdZSet::weight(Self[K], K) -> Int64
+pub impl[K : Eq] Eq for OrdZSet[K]
+
+type ZSet[K]
+pub fn[K : Eq + Hash] ZSet::add(Self[K], Self[K]) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::add_in_place(Self[K], Self[K]) -> Unit
+pub fn[K : Eq + Hash] ZSet::add_weight(Self[K], K, Int64) -> Unit
+pub fn[K] ZSet::check_sparse_invariant(Self[K]) -> Bool
+pub fn[K] ZSet::clear(Self[K]) -> Unit
+pub fn[K : Eq + Hash] ZSet::contains(Self[K], K) -> Bool
+pub fn[K : Eq + Hash] ZSet::copy(Self[K]) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::distinct_batch(Self[K]) -> Self[K]
+pub fn[K] ZSet::each(Self[K], (K, Int64) -> Unit raise?) -> Unit raise?
+pub fn[K] ZSet::empty() -> Self[K]
+pub fn[K : Eq + Hash] ZSet::equal(Self[K], Self[K]) -> Bool
+pub fn[K : Eq + Hash] ZSet::filter(Self[K], (K) -> Bool raise?) -> Self[K] raise?
+pub fn[K, K2 : Eq + Hash] ZSet::flat_map(Self[K], (K) -> Array[(K2, Int64)] raise?) -> Self[K2] raise?
+pub fn[K : Eq + Hash] ZSet::force_compact(Self[K]) -> Unit
+pub fn[K : Eq + Hash] ZSet::from_array(ArrayView[(K, Int64)]) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::from_iter(Iter[(K, Int64)]) -> Self[K]
+pub fn[K] ZSet::is_empty(Self[K]) -> Bool
+pub fn[K] ZSet::iter(Self[K]) -> Iter[(K, Int64)]
+pub fn[K] ZSet::length(Self[K]) -> Int32
+pub fn[K, K2 : Eq + Hash] ZSet::map(Self[K], (K) -> K2 raise?) -> Self[K2] raise?
+pub fn[K : Eq + Hash] ZSet::maybe_compact(Self[K]) -> Bool
+pub fn[K : Eq + Hash] ZSet::neg(Self[K]) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::positive(Self[K]) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::scale(Self[K], Int64) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::sub(Self[K], Self[K]) -> Self[K]
+pub fn[K : Eq + Hash] ZSet::sub_in_place(Self[K], Self[K]) -> Unit
+pub fn[K] ZSet::to_array(Self[K]) -> Array[(K, Int64)]
+pub fn[K : Compare] ZSet::to_sorted_array(Self[K]) -> Array[(K, Int64)]
+pub fn[K] ZSet::total_weight(Self[K]) -> Int64
+pub fn[K : Eq + Hash] ZSet::weight(Self[K], K) -> Int64
+pub fn[K : Eq + Hash] ZSet::with_capacity(Int32) -> Self[K]
+pub impl[K : Eq + Hash] AddGroup for ZSet[K]
+pub impl[K : Eq + Hash] Add for ZSet[K]
+pub impl[K : Eq + Hash] Eq for ZSet[K]
+pub impl[K : Eq + Hash] Neg for ZSet[K]
+pub impl[K : Eq + Hash] Sub for ZSet[K]
+
+type ZSetW[K, W]
+pub fn[K : Eq + Hash, W : Weight] ZSetW::add(Self[K, W], Self[K, W]) -> Self[K, W]
+pub fn[K : Eq + Hash, W : Weight] ZSetW::add_in_place(Self[K, W], Self[K, W]) -> Unit
+pub fn[K : Eq + Hash, W : Weight] ZSetW::add_weight(Self[K, W], K, W) -> Unit
+pub fn[K, W : Weight] ZSetW::check_sparse_invariant(Self[K, W]) -> Bool
+pub fn[K : Eq + Hash, W] ZSetW::copy(Self[K, W]) -> Self[K, W]
+pub fn[K : Eq + Hash, W : Weight] ZSetW::distinct_batch(Self[K, W]) -> Self[K, W]
+pub fn[K, W] ZSetW::each(Self[K, W], (K, W) -> Unit raise?) -> Unit raise?
+pub fn[K, W] ZSetW::empty() -> Self[K, W]
+pub fn[K : Eq + Hash, W : Eq] ZSetW::equal(Self[K, W], Self[K, W]) -> Bool
+pub fn[K : Eq + Hash, W : Weight] ZSetW::from_array(ArrayView[(K, W)]) -> Self[K, W]
+pub fn[K, W] ZSetW::is_empty(Self[K, W]) -> Bool
+pub fn[K, W] ZSetW::length(Self[K, W]) -> Int32
+pub fn[K : Eq + Hash, W] ZSetW::maybe_compact(Self[K, W]) -> Bool
+pub fn[K : Eq + Hash, W : Weight] ZSetW::neg(Self[K, W]) -> Self[K, W]
+pub fn[K : Compare, W] ZSetW::to_sorted_array(Self[K, W]) -> Array[(K, W)]
+pub fn[K : Eq + Hash, W : Weight] ZSetW::weight(Self[K, W], K) -> W
+pub impl[K : Eq + Hash, W : Weight] AddGroup for ZSetW[K, W]
+pub impl[K : Eq + Hash, W : Eq] Eq for ZSetW[K, W]
+
+// Type aliases
+pub type ZWeight = Int64
+
+// Traits
+pub(open) trait AddGroup {
+  fn zero() -> Self
+  fn add_group(Self, Self) -> Self
+  fn neg_group(Self) -> Self
+  fn is_zero(Self) -> Bool
+  fn sub_group(Self, Self) -> Self = _
+}
+pub impl AddGroup for Int64
+pub impl AddGroup for @bigint.BigInt
+
+pub(open) trait Monoid : Semigroup {
+  fn empty() -> Self
+}
+
+pub(open) trait Semigroup {
+  fn combine(Self, Self) -> Self
+}
+
+pub(open) trait Weight : AddGroup + Eq + Compare {
+  fn one() -> Self
+  fn mul_weight(Self, Self) -> Self
+  fn is_positive(Self) -> Bool
+  fn is_negative(Self) -> Bool
+}
+pub impl Weight for Int64
+pub impl Weight for @bigint.BigInt

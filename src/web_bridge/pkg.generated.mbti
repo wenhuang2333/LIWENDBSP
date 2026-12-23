@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/web_bridge"
+
+// Values
+pub fn apply_delta(Int32, String, String, Bool) -> String
+
+pub fn compile_sql_view(Int32, String) -> String
+
+pub fn create_session() -> String
+
+pub fn destroy_session(Int32) -> String
+
+pub fn get_snapshot(Int32, String, Int32) -> String
+
+pub fn init_preset(Int32, String, Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

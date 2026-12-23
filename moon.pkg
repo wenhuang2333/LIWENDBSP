@@ -1,0 +1,11 @@
+import {
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/collections",
+  "liwen/liwendbsp/src/circuit",
+  "liwen/liwendbsp/src/datalog",
+  "liwen/liwendbsp/src/sql",
+}
+
+import {
+  "liwen/liwendbsp/src/operators",
+} for "test"

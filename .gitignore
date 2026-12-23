@@ -1,0 +1,13 @@
+# MoonBit build & dependency caches
+_build/
+.mooncakes/
+
+# Generated web bridge binaries (rebuild via `moon build src/web_bridge --target wasm-gc --release`)
+playground/web_bridge.wasm
+playground/web_bridge.js
+
+# Coverage / logs / OS junk
+*.log
+uncovered.log
+.DS_Store
+Thumbs.db

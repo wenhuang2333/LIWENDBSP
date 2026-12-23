@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/algebra_proof"
+
+// Values
+pub fn distinct_h_verified(Int64, Int64) -> Int64
+
+pub fn group_presence_emit_verified(Int64, Int64, Int64, Int64) -> (Int64, Int64)
+
+pub fn nested_distinct_step_verified(Int64, Int64, Int64, Int64, Int64) -> (Int64, Int64, Int64, Int64)
+
+pub fn sparse_norm_add_verified(Int64, Int64) -> Int64?
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

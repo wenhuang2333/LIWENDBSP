@@ -1,0 +1,151 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/operators"
+
+import {
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "moonbitlang/core/hashmap",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn[K : Eq + Hash] add(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash] antijoin(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[(K, VA)]]
+
+pub fn[T, K : Eq + Hash, V : Eq + Hash] arrange_by(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[T]], String, (T) -> K, (T) -> V, @hashmap.HashMap[(Int32, String), Arrangement[K, V]]) -> Arrangement[K, V]
+
+pub fn[V : Eq + Hash + Compare] bottom_k_weighted(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[V]], Int32) -> @circuit.Stream[@algebra.ZSet[V]]
+
+pub fn[K : Eq + Hash] consolidate(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K] delta0(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] differentiate(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[V : Eq + Hash] even_odd_reachability(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[V]], @circuit.Stream[@algebra.ZSet[(V, V)]], max_iterations? : Int32) -> (@circuit.Stream[@algebra.ZSet[V]], @circuit.Stream[@algebra.ZSet[V]])
+
+pub fn[K : Eq + Hash] except_distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] filter(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], (K) -> Bool) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K, K2 : Eq + Hash] flat_map(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], (K) -> Array[(K2, Int64)]) -> @circuit.Stream[@algebra.ZSet[K2]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash] flatten(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[(K, V)]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB : Eq + Hash, R : Eq + Hash] full_outer_join(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.IndexedZSet[K, VB]], (K, VA, VB) -> R, (K, VA) -> R, (K, VB) -> R) -> @circuit.Stream[@algebra.ZSet[R]]
+
+pub fn[K : Eq + Hash] group_by_avg(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, Int64]]) -> @circuit.Stream[@algebra.ZSet[(K, (Int64, Int64))]]
+
+pub fn[K : Eq + Hash, V] group_by_count(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[(K, Int64)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] group_by_count_distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[(K, Int64)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] group_by_max(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[(K, V)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] group_by_median(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[(K, V)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] group_by_min(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[(K, V)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] group_by_quantile(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]], Int64, Int64) -> @circuit.Stream[@algebra.ZSet[(K, V)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare, M : @algebra.Semigroup + Eq + Hash] group_by_semigroup(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]], (V, Int64) -> M) -> @circuit.Stream[@algebra.ZSet[(K, M)]]
+
+pub fn[K : Eq + Hash] group_by_sum(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, Int64]]) -> @circuit.Stream[@algebra.ZSet[(K, Int64)]]
+
+pub fn[K : Eq + Hash, V : Eq + Hash + Compare] group_by_top_k_distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]], Int32) -> @circuit.Stream[@algebra.ZSet[(K, V)]]
+
+pub fn[K, V] input_indexed_zset(@circuit.RootCircuit, name? : String) -> (@circuit.InputHandle[@algebra.IndexedZSet[K, V]], @circuit.Stream[@algebra.IndexedZSet[K, V]])
+
+pub fn[T] input_value(@circuit.RootCircuit, T, name? : String) -> (@circuit.InputHandle[T], @circuit.Stream[T])
+
+pub fn[K] input_zset(@circuit.RootCircuit, name? : String) -> (@circuit.InputHandle[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]])
+
+pub fn[K : Eq + Hash] integrate(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] integrate_inner(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] intersect_distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB : Eq + Hash, R : Eq + Hash] join(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.IndexedZSet[K, VB]], (K, VA, VB) -> R) -> @circuit.Stream[@algebra.ZSet[R]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB, R : Eq + Hash] join_arrangements(@circuit.RootCircuit, Arrangement[K, VA], Arrangement[K, VB], (K, VA, VB) -> R) -> @circuit.Stream[@algebra.ZSet[R]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB : Eq + Hash, R : Eq + Hash] left_join(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.IndexedZSet[K, VB]], (K, VA, VB) -> R, (K, VA) -> R) -> @circuit.Stream[@algebra.ZSet[R]]
+
+pub fn[K, K2 : Eq + Hash] map(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], (K) -> K2) -> @circuit.Stream[@algebra.ZSet[K2]]
+
+pub fn[T, K : Eq + Hash, V : Eq + Hash] map_index(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[T]], (T) -> K, (T) -> V) -> @circuit.Stream[@algebra.IndexedZSet[K, V]]
+
+pub fn[K : Eq + Hash] neg(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] nested_add(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] nested_distinct(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] nested_filter(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[K]], (K) -> Bool) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB : Eq + Hash, R : Eq + Hash] nested_join_bilinear(@circuit.ChildCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.IndexedZSet[K, VB]], (K, VA, VB) -> R) -> @circuit.Stream[@algebra.ZSet[R]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash, VB : Eq + Hash, R : Eq + Hash] nested_join_linear(@circuit.ChildCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.IndexedZSet[K, VB]], (K, VA, VB) -> R) -> @circuit.Stream[@algebra.ZSet[R]]
+
+pub fn[K, K2 : Eq + Hash] nested_map(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[K]], (K) -> K2) -> @circuit.Stream[@algebra.ZSet[K2]]
+
+pub fn[T, K : Eq + Hash, V : Eq + Hash] nested_map_index(@circuit.ChildCircuit, @circuit.Stream[@algebra.ZSet[T]], (T) -> K, (T) -> V) -> @circuit.Stream[@algebra.IndexedZSet[K, V]]
+
+pub fn[T] output_stream(@circuit.Stream[T]) -> @circuit.OutputHandle[T]
+
+pub fn[K] output_zset(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.OutputHandle[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash, V] project_keys(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, V]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash] push_zset(@circuit.InputHandle[@algebra.ZSet[K]], @algebra.ZSet[K]) -> Unit
+
+pub fn[V : Eq + Hash] reachability(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[V]], @circuit.Stream[@algebra.ZSet[(V, V)]], max_iterations? : Int32) -> @circuit.Stream[@algebra.ZSet[V]]
+
+pub fn[P : Eq + Hash] rolling_window_gc(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[(Int64, P)]], Int64) -> @circuit.Stream[@algebra.ZSet[(Int64, P)]]
+
+pub fn[K : Eq + Hash] scale(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], Int64) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[K : Eq + Hash, VA : Eq + Hash] semi_join(@circuit.RootCircuit, @circuit.Stream[@algebra.IndexedZSet[K, VA]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[(K, VA)]]
+
+pub fn[K : Eq + Hash] sub(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[V : Eq + Hash + Compare] top_k_distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[V]], Int32) -> @circuit.Stream[@algebra.ZSet[V]]
+
+pub fn[V : Eq + Hash + Compare] top_k_weighted(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[V]], Int32) -> @circuit.Stream[@algebra.ZSet[V]]
+
+pub fn[V : Eq + Hash] transitive_closure(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[(V, V)]], max_iterations? : Int32) -> @circuit.Stream[@algebra.ZSet[(V, V)]]
+
+pub fn[V : Eq + Hash] transitive_closure_bilinear(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[(V, V)]], max_iterations? : Int32) -> @circuit.Stream[@algebra.ZSet[(V, V)]]
+
+pub fn[K : Eq + Hash] union_distinct(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[K]], @circuit.Stream[@algebra.ZSet[K]]) -> @circuit.Stream[@algebra.ZSet[K]]
+
+pub fn[P : Eq + Hash] watermark_gc_explicit(@circuit.RootCircuit, @circuit.Stream[@algebra.ZSet[(Int64, P)]], @circuit.Stream[Int64]) -> @circuit.Stream[@algebra.ZSet[(Int64, P)]]
+
+pub fn[G : @algebra.AddGroup] z1(@circuit.RootCircuit, @circuit.Stream[G]) -> @circuit.Stream[G]
+
+pub fn[K] z1_nested(@circuit.ChildCircuit) -> NestedFeedback[K]
+
+// Errors
+
+// Types and methods
+pub struct Arrangement[K, V] {
+  delta_stream : @circuit.Stream[@algebra.IndexedZSet[K, V]]
+  state : @algebra.IndexedZSet[K, V]
+  key_tag : String
+}
+
+pub struct NestedFeedback[K] {
+  output : @circuit.Stream[@algebra.ZSet[K]]
+  prev_slot : @ref.Ref[@algebra.ZSet[K]]
+  node_id : Int32
+  child : @circuit.ChildCircuit
+}
+pub fn[K] NestedFeedback::connect(Self[K], @circuit.Stream[@algebra.ZSet[K]]) -> Unit
+
+// Type aliases
+
+// Traits

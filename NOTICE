@@ -1,0 +1,11 @@
+LIWENDBSP
+Copyright 2026 LIWENDBSP Contributors
+
+This product includes software and design concepts inspired by:
+- DBSP: Automatic Incremental View Maintenance for Rich Query Languages
+  (Mihai Budiu, Tej Chajed, Frank McSherry, Leonid Ryzhyk, Val Tannen, VLDB 2023 Best Paper)
+- Feldera open-source DBSP runtime (https://github.com/feldera/feldera)
+- MoonBit standard library (moonbitlang/core, Apache-2.0)
+- moonbit-community/sqlparser (when enabled as optional SQL parser backend)
+
+Licensed under the Apache License, Version 2.0.

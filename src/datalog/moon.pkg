@@ -1,0 +1,13 @@
+import {
+  "moonbitlang/core/builtin",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashmap",
+  "moonbitlang/core/hashset",
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "liwen/liwendbsp/src/operators",
+}
+
+import {
+  "liwen/liwendbsp/src/oracle",
+} for "test"

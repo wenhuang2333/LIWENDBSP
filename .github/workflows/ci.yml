@@ -1,0 +1,50 @@
+name: LIWENDBSP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-all-backends:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit Toolchain
+        run: curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+      - name: Check & Lint (Deny Warnings)
+        run: moon check --deny-warn
+      - name: Test Native Backend
+        run: moon test --target native
+      - name: Test Wasm-GC Backend
+        run: moon test --target wasm-gc
+      - name: Test JS Backend
+        run: moon test --target js
+      - name: Verify Formatting & Interfaces
+        run: |
+          moon fmt --check
+          moon info
+          git diff --exit-code "**/*.mbti"
+
+  formal-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit & Z3
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          sudo apt-get update && sudo apt-get install -y z3
+      - name: Prove Core Algebra Kernels
+        run: moon prove src/algebra_proof
+
+  build-playground:
+    needs: verify-all-backends
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit Toolchain
+        run: curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+      - name: Build Wasm-GC Web Bridge
+        run: |
+          moon build src/web_bridge --target wasm-gc --release
+          cp _build/wasm-gc/release/build/src/web_bridge/web_bridge.wasm playground/

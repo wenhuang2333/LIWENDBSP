@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/bench",
+  "moonbitlang/core/builtin",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashmap",
+  "moonbitlang/core/ref",
+}

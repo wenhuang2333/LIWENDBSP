@@ -1,0 +1,106 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/collections"
+
+import {
+  "liwen/liwendbsp/src/algebra",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashset",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type AggTree[K, M]
+pub fn[K : Compare + Eq + Hash, M : @algebra.Semigroup] AggTree::add_weight(Self[K, M], K, Int64) -> Unit
+pub fn[K, M] AggTree::bottom_k(Self[K, M], Int32) -> Array[(K, Int64)]
+pub fn[K, M] AggTree::bottom_k_weighted(Self[K, M], Int32) -> Array[(K, Int64)]
+pub fn[K : Compare, M : @algebra.Semigroup + Eq] AggTree::check_invariants(Self[K, M]) -> Bool
+pub fn[K, M] AggTree::clear(Self[K, M]) -> Unit
+pub fn[K, M] AggTree::distinct_count(Self[K, M]) -> Int32
+pub fn[K, M] AggTree::is_completely_empty(Self[K, M]) -> Bool
+pub fn[K, M] AggTree::kth_by_weight(Self[K, M], Int64) -> K?
+pub fn[K, M] AggTree::max_entry(Self[K, M]) -> (K, Int64)?
+pub fn[K, M] AggTree::min_entry(Self[K, M]) -> (K, Int64)?
+pub fn[K, M] AggTree::neg_count(Self[K, M]) -> Int32
+pub fn[K, M] AggTree::new((K, Int64) -> M) -> Self[K, M]
+pub fn[K] AggTree::new_unit() -> Self[K, UnitSemigroup]
+pub fn[K, M] AggTree::to_sorted_array(Self[K, M]) -> Array[(K, Int64)]
+pub fn[K, M] AggTree::top_k(Self[K, M], Int32) -> Array[(K, Int64)]
+pub fn[K, M] AggTree::top_k_weighted(Self[K, M], Int32) -> Array[(K, Int64)]
+pub fn[K, M] AggTree::total_agg(Self[K, M]) -> M?
+pub fn[K, M] AggTree::total_positive_weight(Self[K, M]) -> Int64
+pub fn[K : Compare + Eq + Hash, M] AggTree::weight(Self[K, M], K) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ArgMaxSemigroup[K, V]((K, V))
+pub fn[K : Eq, V : Eq] ArgMaxSemigroup::equal(Self[K, V], Self[K, V]) -> Bool
+pub impl[K : Compare, V : Compare] @algebra.Semigroup for ArgMaxSemigroup[K, V]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ArgMinSemigroup[K, V]((K, V))
+pub fn[K : Eq, V : Eq] ArgMinSemigroup::equal(Self[K, V], Self[K, V]) -> Bool
+pub impl[K : Compare, V : Compare] @algebra.Semigroup for ArgMinSemigroup[K, V]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BitAndSemigroup(Int64)
+pub fn BitAndSemigroup::equal(Self, Self) -> Bool
+pub impl @algebra.Semigroup for BitAndSemigroup
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BitOrSemigroup(Int64)
+pub fn BitOrSemigroup::equal(Self, Self) -> Bool
+pub impl @algebra.Semigroup for BitOrSemigroup
+
+type IndexedTrace2D[K, V]
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedTrace2D::add_delta(Self[K, V], K, Int32, V, Int64) -> Unit
+pub fn[K, V] IndexedTrace2D::check_sparse_invariant(Self[K, V]) -> Bool
+pub fn[K : Eq + Hash, V] IndexedTrace2D::each_iter_for_key(Self[K, V], K, (Int32, @algebra.ZSet[V]) -> Unit raise?) -> Unit raise?
+pub fn[K, V] IndexedTrace2D::empty() -> Self[K, V]
+pub fn[K : Eq + Hash, V] IndexedTrace2D::future_iters_after(Self[K, V], K, Int32) -> Array[Int32]
+pub fn[K : Eq + Hash, V] IndexedTrace2D::get_bucket_at(Self[K, V], K, Int32) -> @algebra.ZSet[V]?
+pub fn[K, V] IndexedTrace2D::is_empty(Self[K, V]) -> Bool
+pub fn[K, V] IndexedTrace2D::key_count(Self[K, V]) -> Int32
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedTrace2D::maybe_compact(Self[K, V]) -> Bool
+pub fn[K : Eq + Hash, V : Eq + Hash] IndexedTrace2D::prefix_sum_le(Self[K, V], K, Int32) -> @algebra.ZSet[V]
+pub fn[K, V] IndexedTrace2D::total_entries(Self[K, V]) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MaxSemigroup[V](V)
+pub fn[V : Eq] MaxSemigroup::equal(Self[V], Self[V]) -> Bool
+pub impl[V : Compare] @algebra.Semigroup for MaxSemigroup[V]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MinSemigroup[V](V)
+pub fn[V : Eq] MinSemigroup::equal(Self[V], Self[V]) -> Bool
+pub impl[V : Compare] @algebra.Semigroup for MinSemigroup[V]
+
+type Trace2D[K]
+pub fn[K : Eq + Hash] Trace2D::add_delta(Self[K], K, Int32, Int64) -> Unit
+pub fn[K] Trace2D::check_sparse_invariant(Self[K]) -> Bool
+pub fn[K] Trace2D::empty() -> Self[K]
+pub fn[K : Eq + Hash] Trace2D::future_iters_after(Self[K], K, Int32) -> Array[Int32]
+pub fn[K] Trace2D::is_empty(Self[K]) -> Bool
+pub fn[K] Trace2D::key_count(Self[K]) -> Int32
+pub fn[K : Eq + Hash] Trace2D::maybe_compact(Self[K]) -> Bool
+pub fn[K : Eq + Hash] Trace2D::prefix_sum_le(Self[K], K, Int32) -> Int64
+pub fn[K] Trace2D::total_points(Self[K]) -> Int32
+pub fn[K : Eq + Hash] Trace2D::weight_at(Self[K], K, Int32) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnitSemigroup(Unit)
+pub impl @algebra.Monoid for UnitSemigroup
+pub impl @algebra.Semigroup for UnitSemigroup
+
+type WakeupMap[K]
+pub fn[K] WakeupMap::clear(Self[K]) -> Unit
+pub fn[K] WakeupMap::empty() -> Self[K]
+pub fn[K] WakeupMap::is_empty(Self[K]) -> Bool
+pub fn[K] WakeupMap::next_pending_iter(Self[K]) -> Int32?
+pub fn[K] WakeupMap::pop_at(Self[K], Int32) -> @hashset.HashSet[K]?
+pub fn[K : Eq + Hash] WakeupMap::schedule(Self[K], Int32, K) -> Unit
+
+// Type aliases
+
+// Traits

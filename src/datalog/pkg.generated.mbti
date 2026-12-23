@@ -1,0 +1,78 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/datalog"
+
+import {
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashmap",
+}
+
+// Values
+pub fn analyze_strata(Array[String], Array[DepEdge]) -> StratumPlan raise DatalogError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror DatalogError {
+  StratificationViolation(Array[String], (String, String), String)
+  UnknownRelation(String)
+  DuplicateRelation(String)
+  CircuitBuildError(@circuit.CircuitError)
+}
+pub fn DatalogError::equal(Self, Self) -> Bool
+pub fn DatalogError::to_string(Self) -> String
+pub impl Show for DatalogError
+
+// Types and methods
+type CompiledProgram[K]
+pub fn[K] CompiledProgram::circuit(Self[K]) -> @circuit.RootCircuit
+pub fn[K] CompiledProgram::plan(Self[K]) -> StratumPlan
+pub fn[K : Eq + Hash] CompiledProgram::push_edge(Self[K], String, @algebra.ZSet[(K, K)]) -> Unit raise DatalogError
+pub fn[K : Eq + Hash] CompiledProgram::push_rel(Self[K], String, @algebra.ZSet[K]) -> Unit raise DatalogError
+pub fn[K] CompiledProgram::read_delta(Self[K], String) -> @algebra.ZSet[K] raise DatalogError
+pub fn[K] CompiledProgram::step(Self[K]) -> Unit raise DatalogError
+
+pub(all) struct DepEdge {
+  from_rel : String
+  to_rel : String
+  kind : EdgeKind
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EdgeKind {
+  Positive
+  Negative
+  Aggregate
+}
+pub fn EdgeKind::equal(Self, Self) -> Bool
+
+type Program[K]
+pub fn[K] Program::add_antijoin(Self[K], String, String, String) -> Unit raise DatalogError
+pub fn[K] Program::add_copy(Self[K], String, String) -> Unit raise DatalogError
+pub fn[K] Program::add_filter(Self[K], String, String, (K) -> Bool) -> Unit raise DatalogError
+pub fn[K] Program::add_step(Self[K], String, String, String) -> Unit raise DatalogError
+pub fn[K : Eq + Hash] Program::compile(Self[K], max_iterations? : Int32) -> CompiledProgram[K] raise DatalogError
+pub fn[K] Program::derived_rel(Self[K], String) -> Unit raise DatalogError
+pub fn[K] Program::edge_rel(Self[K], String) -> Unit raise DatalogError
+pub fn[K] Program::input_rel(Self[K], String) -> Unit raise DatalogError
+pub fn[K] Program::new() -> Self[K]
+
+pub struct Stratum {
+  id : Int32
+  members : Array[String]
+  is_recursive : Bool
+}
+pub fn Stratum::id(Self) -> Int32
+pub fn Stratum::is_recursive(Self) -> Bool
+pub fn Stratum::members(Self) -> Array[String]
+
+pub struct StratumPlan {
+  strata : Array[Stratum]
+  scc_of : @hashmap.HashMap[String, Int32]
+}
+pub fn StratumPlan::strata(Self) -> Array[Stratum]
+pub fn StratumPlan::stratum_of(Self, String) -> Int32?
+
+// Type aliases
+
+// Traits

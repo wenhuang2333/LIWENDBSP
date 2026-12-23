@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIWENDBSP — Interactive DBSP IVM &amp; Recursive Circuit Playground</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">Δ</div>
+      <div>
+        <h1>LIWENDBSP <span class="badge">v0.1.0</span></h1>
+        <p class="subtitle">Pure MoonBit DBSP Automatic IVM &amp; Retractable Recursive Engine</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-preset="dep_graph">1. 模块依赖环图</button>
+      <button class="tab" data-preset="order_book">2. 十万行实时订单</button>
+      <button class="tab" data-preset="sql_sandbox">3. SQL IVM 沙箱</button>
+    </nav>
+    <div class="status-pills">
+      <span id="runtime-pill" class="pill pill-neutral">Loading engine…</span>
+      <span id="tick-pill" class="pill pill-neutral">Tick #0</span>
+      <span id="oracle-pill" class="pill pill-ok">Oracle: Ready</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel controls-panel">
+      <div class="panel-header">
+        <h2 id="scene-title">模块依赖环图 &amp; 孤立死模块分析</h2>
+        <span class="chip" id="scene-tag">2D Nested Datalog</span>
+      </div>
+      <p id="scene-desc" class="desc">
+        Stratum 1 使用二维双差分（D₂D₁ + WakeupMap）维护可达性；Stratum 2 通过分层否定 Antijoin 实时识别不可达死模块。
+      </p>
+
+      <div id="controls-dep" class="control-group">
+        <div class="btn-row">
+          <button id="btn-del-shortcut" class="btn btn-primary">删除捷径边 app → core（替代路径保活）</button>
+          <button id="btn-del-cycle" class="btn btn-danger">删除环入口 app → plugin_a（孤立环撤回）</button>
+          <button id="btn-restore-graph" class="btn btn-ghost">恢复完整图</button>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-card">
+            <h3>可达模块 (reach)</h3>
+            <div id="dep-reach" class="tag-list"></div>
+          </div>
+          <div class="kv-card">
+            <h3>孤立死模块 (dead_module)</h3>
+            <div id="dep-dead" class="tag-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="controls-order" class="control-group hidden">
+        <div class="btn-row">
+          <button id="btn-order-insert" class="btn btn-primary">注入 1 笔高额订单 (+1)</button>
+          <button id="btn-order-zero" class="btn btn-warn">退款冲正测试（SUM=0 组保留）</button>
+          <button id="btn-order-min" class="btn btn-danger">撤回当前最低价（AggTree 恢复）</button>
+          <button id="btn-order-churn" class="btn btn-ghost">运行 200 轮 Churn 压测</button>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-card">
+            <h3>品类实时聚合 (SUM / MIN / MAX)</h3>
+            <div id="order-table" class="mini-table"></div>
+          </div>
+          <div class="kv-card">
+            <h3>全局 TOP-10 高价订单</h3>
+            <div id="order-top10" class="tag-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="controls-sql" class="control-group hidden">
+        <label class="editor-label" for="sql-editor">流式 SQL DDL 编辑器（支持 CREATE TABLE/VIEW、JOIN、LEFT JOIN、GROUP BY、ORDER BY LIMIT、WITH RECURSIVE）</label>
+        <textarea id="sql-editor" spellcheck="false"></textarea>
+        <div class="btn-row">
+          <button id="btn-compile-sql" class="btn btn-primary">编译并生成电路</button>
+          <button id="btn-sql-sample-agg" class="btn btn-ghost">示例：零和分组 + TopK</button>
+          <button id="btn-sql-sample-err" class="btn btn-warn">示例：窗口函数诊断</button>
+        </div>
+        <div id="sql-diag" class="diag-box hidden"></div>
+        <div class="kv-card">
+          <h3>物化视图输出快照</h3>
+          <div id="sql-rows" class="mini-table"></div>
+        </div>
+      </div>
+
+      <div class="log-section">
+        <div class="log-header">
+          <h3>增量传播日志 (Delta Stream)</h3>
+          <button id="btn-clear-log" class="btn-link">清空</button>
+        </div>
+        <div id="delta-log" class="log-box"></div>
+      </div>
+    </section>
+
+    <section class="right-column">
+      <div class="panel canvas-panel">
+        <div class="panel-header">
+          <h2>实时 DBSP 电路拓扑与 Delta 脉冲动画</h2>
+          <div class="legend">
+            <span class="dot dot-active"></span>活跃变更边
+            <span class="dot dot-fb"></span>z₂⁻¹ 反馈环
+            <span class="dot dot-idle"></span>零触碰静态边
+          </div>
+        </div>
+        <svg id="circuit-svg" viewBox="0 0 820 340" aria-label="DBSP circuit topology"></svg>
+      </div>
+
+      <div class="panel metrics-panel">
+        <div class="metrics-strip">
+          <div class="metric-card">
+            <span class="metric-label">DBSP 单步耗时</span>
+            <span id="m-dbsp-us" class="metric-value">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Batch 全量重算</span>
+            <span id="m-batch-us" class="metric-value">—</span>
+          </div>
+          <div class="metric-card accent">
+            <span class="metric-label">实测加速比</span>
+            <span id="m-speedup" class="metric-value">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">存活状态键</span>
+            <span id="m-live-keys" class="metric-value">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">嵌套收敛迭代</span>
+            <span id="m-iters" class="metric-value">0</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="latency-chart" viewBox="0 0 820 130" aria-label="Latency and live keys history"></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

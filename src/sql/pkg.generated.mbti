@@ -1,0 +1,291 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp/src/sql"
+
+import {
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse_script_lite(String) -> Array[SqlStmt] raise SqlError
+
+pub fn parse_sql_script(String, backend? : ParserBackend) -> Array[SqlStmt] raise SqlError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror SqlError {
+  SyntaxError(SourceSpan, String)
+  UnknownTableOrView(SourceSpan, String)
+  UnknownColumn(SourceSpan, String?, String)
+  AmbiguousColumn(SourceSpan, String, Array[String])
+  TypeMismatch(SourceSpan, String, String)
+  NonGroupByColumn(SourceSpan, String)
+  NonStratifiableRecursion(SourceSpan, Array[String])
+  UnsupportedFeature(SourceSpan, String, String, String)
+  CircuitBuildError(@circuit.CircuitError)
+}
+pub fn SqlError::code(Self) -> String
+pub fn SqlError::equal(Self, Self) -> Bool
+pub fn SqlError::span(Self) -> SourceSpan
+pub fn SqlError::to_string(Self) -> String
+pub impl Show for SqlError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BinOp {
+  Add
+  Sub
+  Mul
+  Div
+  Mod
+  Eq
+  Neq
+  Lt
+  Le
+  Gt
+  Ge
+  And
+  Or
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ColDef {
+  name : String
+  col_type : SqlType
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CreateTableDef {
+  name : String
+  columns : Array[ColDef]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CreateViewDef {
+  name : String
+  query : SqlQuery
+  window_seconds : Int64?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CteDef {
+  name : String
+  columns : Array[String]?
+  query : SetExpr
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JoinClause {
+  kind : JoinKind
+  table : TableRef
+  on_expr : SqlExpr?
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JoinKind {
+  Inner
+  Left
+  Full
+  Cross
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OrderByItem {
+  expr : SqlExpr
+  desc : Bool
+  nulls_first : Bool?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ParserBackend {
+  Lite
+}
+
+#derive(@debug.Debug)
+pub(all) struct Row {
+  cols : FixedArray[SqlValue]
+}
+pub fn Row::compare(Self, Self) -> Int32
+pub fn Row::concat(Self, Self) -> Self
+pub fn Row::equal(Self, Self) -> Bool
+pub fn Row::from_array(Array[SqlValue]) -> Self
+pub fn Row::get(Self, Int32) -> SqlValue
+pub fn Row::hash(Self) -> Int32
+pub fn Row::length(Self) -> Int32
+pub fn Row::nulls(Int32) -> Self
+pub fn Row::to_json_string(Self) -> String
+pub impl Compare for Row
+pub impl Eq for Row
+pub impl Hash for Row
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SelectCore {
+  distinct : Bool
+  items : Array[SelectItem]
+  from : TableRef?
+  joins : Array[JoinClause]
+  where_clause : SqlExpr?
+  group_by : Array[SqlExpr]
+  having : SqlExpr?
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SelectItem {
+  Wildcard
+  TableWildcard(String)
+  ExprItem(SqlExpr, String?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SetExpr {
+  Select(SelectCore)
+  SetOpExpr(SetOp, SetExpr, SetExpr, SourceSpan)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SetOp {
+  UnionAll
+  Union
+  Except
+  Intersect
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SourceSpan {
+  line : Int32
+  col : Int32
+  length : Int32
+}
+pub fn SourceSpan::empty() -> Self
+
+type SqlEngine
+pub fn SqlEngine::circuit(Self) -> @circuit.RootCircuit
+pub fn SqlEngine::exec_ddl(Self, String, backend? : ParserBackend) -> Unit raise SqlError
+pub fn SqlEngine::fused_aggregates(Self) -> Int32
+pub fn SqlEngine::get_schema(Self, String) -> TableSchema?
+pub fn SqlEngine::get_view_snapshot(Self, String) -> @algebra.ZSet[Row] raise SqlError
+pub fn SqlEngine::new() -> Self
+pub fn SqlEngine::push_rows(Self, String, Array[(Array[SqlValue], Int64)]) -> Unit raise SqlError
+pub fn SqlEngine::pushed_down_predicates(Self) -> Int32
+pub fn SqlEngine::read_view_delta(Self, String) -> @algebra.ZSet[Row] raise SqlError
+pub fn SqlEngine::step(Self) -> Unit raise SqlError
+pub fn SqlEngine::step_view(Self, String) -> @algebra.ZSet[Row] raise SqlError
+pub fn SqlEngine::view_names(Self) -> Array[String]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SqlExpr {
+  Lit(SqlValue)
+  Col(String?, String, SourceSpan)
+  Bin(BinOp, SqlExpr, SqlExpr, SourceSpan)
+  Un(UnOp, SqlExpr, SourceSpan)
+  Call(String, Bool, Array[SqlExpr], SourceSpan)
+  CountStar(SourceSpan)
+  CaseWhen(Array[(SqlExpr, SqlExpr)], SqlExpr?, SourceSpan)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SqlQuery {
+  with_clause : WithClause?
+  body : SetExpr
+  order_by : Array[OrderByItem]
+  limit : Int32?
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SqlStmt {
+  CreateTable(CreateTableDef)
+  CreateView(CreateViewDef)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SqlType {
+  TInt
+  TFloat
+  TStr
+  TBool
+  TTimestamp
+}
+
+#derive(@debug.Debug)
+pub(all) enum SqlValue {
+  Null
+  Bool(Bool)
+  Int(Int64)
+  Float(TotalFloat64)
+  Str(String)
+  Timestamp(Int64)
+}
+pub fn SqlValue::compare(Self, Self) -> Int32
+pub fn SqlValue::equal(Self, Self) -> Bool
+pub fn SqlValue::hash(Self) -> Int32
+pub fn SqlValue::is_null(Self) -> Bool
+pub fn SqlValue::to_json_string(Self) -> String
+pub fn SqlValue::to_string(Self) -> String
+pub impl Compare for SqlValue
+pub impl Eq for SqlValue
+pub impl Hash for SqlValue
+pub impl Show for SqlValue
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TableRef {
+  Table(String, String?, SourceSpan)
+  Subquery(SqlQuery, String, SourceSpan)
+}
+
+pub struct TableSchema {
+  name : String
+  col_names : Array[String]
+  col_types : Array[SqlType]
+}
+pub fn TableSchema::col_names(Self) -> Array[String]
+pub fn TableSchema::width(Self) -> Int32
+
+#derive(@debug.Debug)
+pub struct TotalFloat64 {
+  bits : Int64
+}
+pub fn TotalFloat64::bits(Self) -> Int64
+pub fn TotalFloat64::compare(Self, Self) -> Int32
+pub fn TotalFloat64::equal(Self, Self) -> Bool
+pub fn TotalFloat64::from_double(Double) -> Self
+pub fn TotalFloat64::hash(Self) -> Int32
+pub fn TotalFloat64::to_double(Self) -> Double
+pub impl Compare for TotalFloat64
+pub impl Eq for TotalFloat64
+pub impl Hash for TotalFloat64
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TriBool {
+  True
+  False
+  Unknown
+}
+pub fn TriBool::from_value(SqlValue) -> Self
+pub fn TriBool::is_true(Self) -> Bool
+pub fn TriBool::to_value(Self) -> SqlValue
+pub fn TriBool::tri_and(Self, Self) -> Self
+pub fn TriBool::tri_not(Self) -> Self
+pub fn TriBool::tri_or(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnOp {
+  Neg
+  Not
+  IsNull
+  IsNotNull
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WithClause {
+  recursive : Bool
+  ctes : Array[CteDef]
+}
+
+// Type aliases
+
+// Traits

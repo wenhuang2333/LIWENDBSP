@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/builtin",
+  "moonbitlang/core/quickcheck",
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "liwen/liwendbsp/src/datalog",
+  "liwen/liwendbsp/src/operators",
+  "liwen/liwendbsp/src/oracle",
+  "liwen/liwendbsp/src/sql",
+} for "test"

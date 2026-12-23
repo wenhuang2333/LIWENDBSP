@@ -1,0 +1,71 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "liwen/liwendbsp"
+
+import {
+  "liwen/liwendbsp/src/algebra",
+  "liwen/liwendbsp/src/circuit",
+  "liwen/liwendbsp/src/collections",
+  "liwen/liwendbsp/src/datalog",
+  "liwen/liwendbsp/src/sql",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @collections {type AggTree}
+
+pub using @circuit {type ChildCircuit}
+
+pub using @circuit {type CircuitGraph}
+
+pub using @datalog {type CompiledProgram}
+
+pub using @collections {type IndexedTrace2D}
+
+pub using @algebra {type IndexedZSet}
+
+pub using @circuit {type InputHandle}
+
+pub using @algebra {type OrdIndexedZSet}
+
+pub using @algebra {type OrdZSet}
+
+pub using @circuit {type OutputHandle}
+
+pub using @datalog {type Program}
+
+pub using @circuit {type RootCircuit}
+
+pub using @sql {type Row}
+
+pub using @sql {type SqlEngine}
+
+pub using @sql {type SqlValue}
+
+pub using @circuit {type Stream}
+
+pub using @sql {type TotalFloat64}
+
+pub using @collections {type Trace2D}
+
+pub using @collections {type WakeupMap}
+
+pub using @algebra {type ZSet}
+
+pub using @algebra {type ZSetW}
+
+pub type ZWeight = Int64
+
+pub using @algebra {trait AddGroup}
+
+pub using @algebra {trait Monoid}
+
+pub using @algebra {trait Semigroup}
+
+pub using @algebra {trait Weight}
+
+// Traits
