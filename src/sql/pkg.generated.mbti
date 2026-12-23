@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn format_sql_error_with_source(String, SqlError) -> String
+
 pub fn parse_script_lite(String) -> Array[SqlStmt] raise SqlError
 
 pub fn parse_sql_script(String, backend? : ParserBackend) -> Array[SqlStmt] raise SqlError
@@ -165,6 +167,7 @@ pub fn SourceSpan::empty() -> Self
 type SqlEngine
 pub fn SqlEngine::circuit(Self) -> @circuit.RootCircuit
 pub fn SqlEngine::exec_ddl(Self, String, backend? : ParserBackend) -> Unit raise SqlError
+pub fn SqlEngine::explain(Self) -> String
 pub fn SqlEngine::fused_aggregates(Self) -> Int32
 pub fn SqlEngine::get_schema(Self, String) -> TableSchema?
 pub fn SqlEngine::get_view_snapshot(Self, String) -> @algebra.ZSet[Row] raise SqlError
@@ -174,6 +177,7 @@ pub fn SqlEngine::pushed_down_predicates(Self) -> Int32
 pub fn SqlEngine::read_view_delta(Self, String) -> @algebra.ZSet[Row] raise SqlError
 pub fn SqlEngine::step(Self) -> Unit raise SqlError
 pub fn SqlEngine::step_view(Self, String) -> @algebra.ZSet[Row] raise SqlError
+pub fn SqlEngine::table_names(Self) -> Array[String]
 pub fn SqlEngine::view_names(Self) -> Array[String]
 
 #derive(Eq, @debug.Debug)

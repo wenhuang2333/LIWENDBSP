@@ -4,6 +4,8 @@ let activePreset = "dep_graph";
 let currentTopology = { nodes: [], edges: [] };
 let latencyHistory = [];
 let minPriceTracker = 10;
+let lastTraceEvents = [];
+let sqlTables = ["edges"];
 
 async function loadEngine() {
   const pill = document.getElementById("runtime-pill");
@@ -169,9 +171,10 @@ function renderTopology(topo, traceEvents = []) {
     const stroke = e.feedback ? "#fbbf24" : srcActive ? "#34d399" : "#334155";
     const marker = e.feedback ? "url(#arr-fb)" : srcActive ? "url(#arr-ok)" : "url(#arr-idle)";
     const dash = e.feedback ? 'stroke-dasharray="5,4"' : "";
+    const pulseCls = srcActive && !e.feedback ? 'class="edge-pulse"' : "";
     const mx = (p1.x + p2.x) / 2;
     const my = e.feedback ? Math.max(p1.y, p2.y) + 46 : (p1.y + p2.y) / 2;
-    html += `<path d="M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}" fill="none" stroke="${stroke}" stroke-width="${srcActive ? 2.4 : 1.5}" ${dash} marker-end="${marker}" />`;
+    html += `<path ${pulseCls} d="M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}" fill="none" stroke="${stroke}" stroke-width="${srcActive ? 2.4 : 1.5}" ${dash} marker-end="${marker}" />`;
   }
 
   for (const n of nodes) {
@@ -209,12 +212,17 @@ function renderChart() {
   const dbspPts = latencyHistory
     .map((p, i) => `${30 + i * dx},${H - 18 - (p.dbsp / maxLat) * (H - 36)}`)
     .join(" ");
+  const batchPts = latencyHistory
+    .map((p, i) => `${30 + i * dx},${H - 18 - (p.batch / maxLat) * (H - 36)}`)
+    .join(" ");
   svg.innerHTML = `
     <line x1="30" y1="${H - 18}" x2="${W - 30}" y2="${H - 18}" stroke="#243244" />
     <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${livePts}" />
     <polyline fill="none" stroke="#34d399" stroke-width="2" points="${dbspPts}" />
+    <polyline fill="none" stroke="#f87171" stroke-width="1.6" stroke-dasharray="4,3" points="${batchPts}" />
     <text x="34" y="14" fill="#38bdf8" font-size="10" font-family="monospace">活键数 (max ${maxLive})</text>
-    <text x="190" y="14" fill="#34d399" font-size="10" font-family="monospace">DBSP 延迟 μs (max ${maxLat.toFixed(0)} μs)</text>
+    <text x="195" y="14" fill="#34d399" font-size="10" font-family="monospace">DBSP μs</text>
+    <text x="275" y="14" fill="#f87171" font-size="10" font-family="monospace">Batch μs (max ${maxLat.toFixed(0)} μs)</text>
   `;
 }
 
@@ -266,7 +274,52 @@ function renderSqlRows(rows) {
     `<table><thead><tr><th>Row</th><th>Weight</th></tr></thead><tbody>${html || "<tr><td colspan='2'>(empty)</td></tr>"}</tbody></table>`;
 }
 
-function switchPreset(preset) {
+function populateSqlTables(tables) {
+  sqlTables = tables && tables.length ? tables : ["edges"];
+  const sel = document.getElementById("sql-table-select");
+  if (!sel) return;
+  sel.innerHTML = sqlTables
+    .map((t) => `<option value="${t}">${t}</option>`)
+    .join("");
+}
+
+function updateReplayUI(events) {
+  lastTraceEvents = events || [];
+  const bar = document.getElementById("nested-replay-bar");
+  const slider = document.getElementById("replay-slider");
+  const detail = document.getElementById("replay-detail");
+  const label = document.getElementById("replay-j-label");
+  if (!bar) return;
+  const nested = lastTraceEvents.filter((e) => e.scope > 0);
+  if (!nested.length) {
+    bar.classList.add("hidden");
+    return;
+  }
+  const maxIter = Math.max(...nested.map((e) => e.iter || 0));
+  bar.classList.remove("hidden");
+  slider.max = String(maxIter);
+  slider.value = String(maxIter);
+  label.textContent = "ALL";
+  detail.textContent = `记录了 ${nested.length} 条嵌套算子事件，拖动滑块查看 j=0..${maxIter}`;
+}
+
+function applyReplayFrame(iter) {
+  const label = document.getElementById("replay-j-label");
+  const detail = document.getElementById("replay-detail");
+  const filtered = lastTraceEvents.filter(
+    (e) => e.scope === 0 || e.iter === iter
+  );
+  label.textContent = `j = ${iter}`;
+  const activeNested = lastTraceEvents.filter(
+    (e) => e.scope > 0 && e.iter === iter && (e.in_len > 0 || e.out_len > 0)
+  );
+  detail.textContent = activeNested.length
+    ? activeNested.map((e) => `${e.op}: in=${e.in_len} out=${e.out_len}`).join(" | ")
+    : `j=${iter} 静默无变更`;
+  renderTopology(currentTopology, filtered);
+}
+
+function switchPreset(preset, overrideScale) {
   activePreset = preset;
   latencyHistory = [];
   document.querySelectorAll(".tab").forEach((t) => {
@@ -275,18 +328,23 @@ function switchPreset(preset) {
   document.getElementById("controls-dep").classList.toggle("hidden", preset !== "dep_graph");
   document.getElementById("controls-order").classList.toggle("hidden", preset !== "order_book");
   document.getElementById("controls-sql").classList.toggle("hidden", preset !== "sql_sandbox");
+  document.getElementById("nested-replay-bar")?.classList.add("hidden");
 
   const titles = {
     dep_graph: ["模块依赖环图 & 孤立死模块分析", "2D Nested Datalog", "Stratum 1 使用二维双差分（D₂D₁ + WakeupMap）维护可达性；Stratum 2 通过分层否定 Antijoin 实时识别不可达死模块。"],
-    order_book: ["十万行实时订单簿多维聚合面板", "AggTree + GroupBy", "维护 20,000 行初始订单（可扩至 100K），单笔增删实时更新 SUM / MIN / MAX 与 TOP-10，支持零和分组与极值删空恢复。"],
-    sql_sandbox: ["交互式流式 SQL IVM 沙箱", "Zero-Dep SQL Compiler", "现场修改 SQL 视图或构造非法语法，立即查看编译后的 DBSP 电路拓扑、优化指标与结构化行列诊断。"],
+    order_book: ["十万行实时订单簿多维聚合面板", "AggTree + GroupBy", "支持 20,000 / 100,000 行订单初始化，单笔增删实时更新 SUM / MIN / MAX 与 TOP-10，支持零和分组与极值删空恢复。"],
+    sql_sandbox: ["交互式流式 SQL IVM 沙箱", "Zero-Dep SQL Compiler", "现场修改 SQL 视图或注入增删行，立即查看编译后的 DBSP 电路拓扑、优化指标与结构化行列诊断。"],
   };
   const [title, tag, desc] = titles[preset];
   document.getElementById("scene-title").textContent = title;
   document.getElementById("scene-tag").textContent = tag;
   document.getElementById("scene-desc").textContent = desc;
 
-  const scale = preset === "order_book" ? 20000 : 100;
+  const scale =
+    overrideScale ||
+    (preset === "order_book"
+      ? Number(document.getElementById("order-scale")?.value || 20000)
+      : 100);
   const res = callJson("init_preset", sid, preset, scale);
   if (!res.ok) {
     appendLog(`初始化失败: ${res.error.message}`, "log-entry-del");
@@ -300,10 +358,11 @@ function switchPreset(preset) {
     if (res.data.min?.length) minPriceTracker = res.data.min[0][1];
   } else if (preset === "sql_sandbox") {
     document.getElementById("sql-editor").value = res.data.default_sql || "";
+    populateSqlTables(["edges"]);
     renderSqlRows(res.data.rows || []);
   }
   updateMetrics({ total_live_keys: res.data.total_live_keys, oracle_match: true }, 0);
-  appendLog(`[${preset}] 已就绪，活键数=${res.data.total_live_keys}`, "log-entry-info");
+  appendLog(`[${preset}] 已就绪 (scale=${scale})，活键数=${res.data.total_live_keys}`, "log-entry-info");
 }
 
 function wireEvents() {
@@ -318,6 +377,7 @@ function wireEvents() {
     const res = callJson("apply_delta", sid, "edge", JSON.stringify([{ op: -1, row: ["app", "core"] }]), true);
     if (!res.ok) return appendLog(res.error.message, "log-entry-del");
     renderTopology(currentTopology, res.data.trace_events);
+    updateReplayUI(res.data.trace_events);
     renderDepState(res.data);
     updateMetrics(res.data.metrics, res.data.tick);
     appendLog(`Tick #${res.data.tick} 删除 app→core | reachΔ=${res.data.reach_delta.length} (替代路径 app→router→utils→core 保活！)`, "log-entry-ok");
@@ -327,9 +387,22 @@ function wireEvents() {
     const res = callJson("apply_delta", sid, "edge", JSON.stringify([{ op: -1, row: ["app", "plugin_a"] }]), true);
     if (!res.ok) return appendLog(res.error.message, "log-entry-del");
     renderTopology(currentTopology, res.data.trace_events);
+    updateReplayUI(res.data.trace_events);
     renderDepState(res.data);
     updateMetrics(res.data.metrics, res.data.tick);
     appendLog(`Tick #${res.data.tick} 切断环入口 app→plugin_a | 孤立环撤回: ${JSON.stringify(res.data.dead_delta)} (iters=${res.data.metrics.nested_iters})`, "log-entry-del");
+  });
+
+  document.getElementById("replay-slider").addEventListener("input", (ev) => {
+    applyReplayFrame(Number(ev.target.value));
+  });
+  document.getElementById("btn-replay-all").addEventListener("click", () => {
+    document.getElementById("replay-j-label").textContent = "ALL";
+    renderTopology(currentTopology, lastTraceEvents);
+  });
+
+  document.getElementById("btn-order-reload").addEventListener("click", () => {
+    switchPreset("order_book", Number(document.getElementById("order-scale").value));
   });
 
   document.getElementById("btn-restore-graph").addEventListener("click", () => switchPreset("dep_graph"));
@@ -389,11 +462,30 @@ function wireEvents() {
       return;
     }
     diag.classList.add("diag-ok");
-    diag.textContent = `✓ 编译成功 | Views: ${res.data.views.join(", ")} | 谓词下推: ${res.data.pushed_predicates} | 聚合合并: ${res.data.fused_aggregates}`;
+    diag.textContent = `✓ 编译成功 | Views: ${res.data.views.join(", ")} | 谓词下推: ${res.data.pushed_predicates} | 聚合合并: ${res.data.fused_aggregates} | 共享索引: ${res.data.shared_hits}`;
+    populateSqlTables(res.data.tables);
     renderTopology(res.data.topology, []);
     renderSqlRows([]);
     appendLog(`SQL 视图编译成功: ${res.data.views.join(", ")}`, "log-entry-ok");
   });
+
+  const injectSqlRow = (op) => {
+    const tbl = document.getElementById("sql-table-select").value || "edges";
+    let parsedRow;
+    try {
+      parsedRow = JSON.parse(document.getElementById("sql-row-input").value);
+    } catch {
+      return appendLog("行 JSON 格式无效，例如 [\"A\",\"D\"]", "log-entry-del");
+    }
+    const res = callJson("apply_delta", sid, tbl, JSON.stringify([{ op, row: parsedRow }]), false);
+    if (!res.ok) return appendLog(res.error.message, "log-entry-del");
+    renderTopology(currentTopology, res.data.trace_events);
+    renderSqlRows(res.data.rows || []);
+    updateMetrics(res.data.metrics, res.data.tick);
+    appendLog(`Tick #${res.data.tick} ${op > 0 ? "+1" : "-1"} ${tbl} ${JSON.stringify(parsedRow)}`, op > 0 ? "log-entry-ok" : "log-entry-del");
+  };
+  document.getElementById("btn-sql-insert").addEventListener("click", () => injectSqlRow(1));
+  document.getElementById("btn-sql-delete").addEventListener("click", () => injectSqlRow(-1));
 
   document.getElementById("btn-sql-sample-agg").addEventListener("click", () => {
     document.getElementById("sql-editor").value =

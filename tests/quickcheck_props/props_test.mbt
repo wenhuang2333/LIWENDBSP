@@ -569,3 +569,237 @@ test "Q20: end-to-end SQL WITH RECURSIVE matches batch TC oracle" {
     count=150U,
   )
 }
+
+///|
+test "Q10: SharedIndex multi-join matches independent joins bit-for-bit" {
+  @quickcheck.check(
+    fn(raw : (Array[(Int32, Int32, Int64)], Array[(Int32, Int32, Int64)])) {
+      let sa = make_pair_steps(raw.0, 4, 3, true)
+      let sb = make_pair_steps(raw.1, 4, 3, true)
+      let n = if sa.length() > sb.length() { sa.length() } else { sb.length() }
+      let c_shared = @circuit.RootCircuit::new()
+      let c_indep = @circuit.RootCircuit::new()
+      let (ai1, as1) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int32, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int32, Int32)]],
+      ) = @operators.input_zset(c_shared)
+      let (bi1, bs1) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int32, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int32, Int32)]],
+      ) = @operators.input_zset(c_shared)
+      let reg : @hashmap.HashMap[
+        (Int32, String),
+        @operators.Arrangement[Int32, Int32],
+      ] = Default::default()
+      let a_arr1 = @operators.arrange_by(
+        c_shared,
+        as1,
+        "k",
+        fn(p) { p.0 },
+        fn(p) { p.1 },
+        reg,
+      )
+      let a_arr2 = @operators.arrange_by(
+        c_shared,
+        as1,
+        "k",
+        fn(p) { p.0 },
+        fn(p) { p.1 },
+        reg,
+      )
+      let b_arr = @operators.arrange_by(
+        c_shared,
+        bs1,
+        "k",
+        fn(p) { p.0 },
+        fn(p) { p.1 },
+        reg,
+      )
+      if c_shared.graph().shared_arrangement_hits() != 1 {
+        return false
+      }
+      let o_s1 = @operators.output_zset(
+        c_shared,
+        @operators.join_arrangements(c_shared, a_arr1, b_arr, fn(k, va, vb) {
+          (k, va, vb)
+        }),
+      )
+      let o_s2 = @operators.output_zset(
+        c_shared,
+        @operators.join_arrangements(c_shared, a_arr2, b_arr, fn(k, va, vb) {
+          (k, va, vb)
+        }),
+      )
+
+      let (ai2, as2) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int32, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int32, Int32)]],
+      ) = @operators.input_zset(c_indep)
+      let (bi2, bs2) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int32, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int32, Int32)]],
+      ) = @operators.input_zset(c_indep)
+      let o_i = @operators.output_zset(
+        c_indep,
+        @operators.join(
+          c_indep,
+          @operators.map_index(c_indep, as2, fn(p) { p.0 }, fn(p) { p.1 }),
+          @operators.map_index(c_indep, bs2, fn(p) { p.0 }, fn(p) { p.1 }),
+          fn(k, va, vb) { (k, va, vb) },
+        ),
+      )
+
+      for i = 0; i < n; i = i + 1 {
+        let da = if i < sa.length() { sa[i] } else { @algebra.ZSet::empty() }
+        let db = if i < sb.length() { sb[i] } else { @algebra.ZSet::empty() }
+        ai1.set(da)
+        bi1.set(db)
+        ai2.set(da.copy())
+        bi2.set(db.copy())
+        try {
+          c_shared.step()
+          c_indep.step()
+        } catch {
+          _ => return false
+        }
+        if o_s1.read() != o_i.read() || o_s2.read() != o_i.read() {
+          return false
+        }
+      }
+      true
+    },
+    count=300U,
+  )
+}
+
+///|
+test "Q15: rolling_window_gc matches batch watermark filter across advancing timestamps" {
+  @quickcheck.check(
+    fn(raw : Array[(Int32, Int32, Int64)]) {
+      let win_size = 5L
+      let c = @circuit.RootCircuit::new()
+      let (in_h, s) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int64, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int64, Int32)]],
+      ) = @operators.input_zset(c)
+      let out = @operators.output_zset(
+        c,
+        @operators.rolling_window_gc(c, s, win_size),
+      )
+      let full : @algebra.ZSet[(Int64, Int32)] = @algebra.ZSet::empty()
+      let inc : @algebra.ZSet[(Int64, Int32)] = @algebra.ZSet::empty()
+      let mut max_ts : Int64? = None
+      for item in raw {
+        let ts = ((item.0 % 20 + 20) % 20).to_int64()
+        let p = (item.1 % 4 + 4) % 4
+        let dw = if item.2 % 2L == 0L { 1L } else { -1L }
+        if dw < 0L && full.weight((ts, p)) <= 0L {
+          continue
+        }
+        let d = @algebra.ZSet::from_array([((ts, p), dw)])
+        if dw > 0L {
+          max_ts = match max_ts {
+            None => Some(ts)
+            Some(m) => Some(if ts > m { ts } else { m })
+          }
+        }
+        let wm = match max_ts {
+          Some(m) => m - win_size
+          None => 0L
+        }
+        // Only record non-expired positive arrivals into oracle base table
+        if max_ts is None || ts >= wm {
+          full.add_in_place(d)
+        }
+        in_h.set(d)
+        c.step() catch {
+          _ => return false
+        }
+        inc.add_in_place(out.read())
+        let exp = match max_ts {
+          None => full.copy()
+          Some(m) => @oracle.batch_watermark_filter(full, m - win_size)
+        }
+        // Keep oracle pruned identically to window semantics
+        if max_ts is Some(m) {
+          let next_full = @oracle.batch_watermark_filter(full, m - win_size)
+          full.clear()
+          full.add_in_place(next_full)
+        }
+        if inc != exp {
+          return false
+        }
+      }
+      true
+    },
+    count=300U,
+  )
+}
+
+///|
+test "Q19: deep composed pipeline Filter->Join->Distinct->GroupBySum->TopK matches chain oracle" {
+  @quickcheck.check(
+    fn(raw : (Array[(Int32, Int32, Int64)], Array[(Int32, Int32, Int64)])) {
+      let sa = make_pair_steps(raw.0, 4, 4, true)
+      let sb = make_pair_steps(raw.1, 4, 4, true)
+      let n = if sa.length() > sb.length() { sa.length() } else { sb.length() }
+      let c = @circuit.RootCircuit::new()
+      let (ai, a_s) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int32, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int32, Int32)]],
+      ) = @operators.input_zset(c)
+      let (bi, b_s) : (
+        @circuit.InputHandle[@algebra.ZSet[(Int32, Int32)]],
+        @circuit.Stream[@algebra.ZSet[(Int32, Int32)]],
+      ) = @operators.input_zset(c)
+      let a_filt = @operators.filter(c, a_s, fn(p) { p.1 >= 0 })
+      let joined = @operators.join(
+        c,
+        @operators.map_index(c, a_filt, fn(p) { p.0 }, fn(p) { p.1 }),
+        @operators.map_index(c, b_s, fn(p) { p.0 }, fn(p) { p.1 }),
+        fn(k, va, vb) { (k, (va - vb).to_int64()) },
+      )
+      let dist = @operators.distinct(c, joined)
+      let gsum = @operators.group_by_sum(
+        c,
+        @operators.map_index(c, dist, fn(p) { p.0 }, fn(p) { p.1 }),
+      )
+      let top2 = @operators.top_k_distinct(
+        c,
+        @operators.map(c, gsum, fn(p) { p.1 }),
+        2,
+      )
+      let out = @operators.output_zset(c, top2)
+      let fa : @algebra.ZSet[(Int32, Int32)] = @algebra.ZSet::empty()
+      let fb : @algebra.ZSet[(Int32, Int32)] = @algebra.ZSet::empty()
+      let inc : @algebra.ZSet[Int64] = @algebra.ZSet::empty()
+      for i = 0; i < n; i = i + 1 {
+        let da = if i < sa.length() { sa[i] } else { @algebra.ZSet::empty() }
+        let db = if i < sb.length() { sb[i] } else { @algebra.ZSet::empty() }
+        fa.add_in_place(da)
+        fb.add_in_place(db)
+        ai.set(da)
+        bi.set(db)
+        c.step() catch {
+          _ => return false
+        }
+        inc.add_in_place(out.read())
+        let ej = @oracle.batch_join(fa.filter(fn(p) { p.1 >= 0 }), fb, fn(
+          k,
+          va,
+          vb,
+        ) {
+          (k, (va - vb).to_int64())
+        })
+        let ed = @oracle.batch_distinct(ej)
+        let es = @oracle.batch_group_by_sum(ed)
+        let et = @oracle.batch_top_k_distinct(es.map(fn(p) { p.1 }), 2)
+        if inc != et {
+          return false
+        }
+      }
+      true
+    },
+    count=300U,
+  )
+}

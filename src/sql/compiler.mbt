@@ -747,6 +747,11 @@ struct SqlEngine {
   ]
   view_snapshots : @hashmap.HashMap[String, @algebra.ZSet[Row]]
   view_names : Array[String]
+  table_names : Array[String]
+  arrangements : @hashmap.HashMap[
+    (Int32, String),
+    @operators.Arrangement[Row, Row],
+  ]
   mut pushed_down_predicates : Int32
   mut fused_aggregates : Int32
 }
@@ -762,6 +767,8 @@ pub fn SqlEngine::new() -> SqlEngine {
     view_outputs: Default::default(),
     view_snapshots: Default::default(),
     view_names: [],
+    table_names: [],
+    arrangements: Default::default(),
     pushed_down_predicates: 0,
     fused_aggregates: 0,
   }
@@ -792,6 +799,7 @@ pub fn SqlEngine::exec_ddl(
         self.schemas.set(def.name, schema)
         self.table_inputs.set(def.name, in_h)
         self.rel_streams.set(def.name, stream)
+        self.table_names.push(def.name)
       }
       CreateView(vdef) => {
         let compiled = self.compile_query(
@@ -1098,92 +1106,157 @@ fn SqlEngine::compile_select(
           }
           Some({ cols: vals, })
         }
-        // Track shared index optimization in CircuitGraph when same source is reused
-        let key_tag = "join_k_\{jc.span.line}_\{jc.span.col}"
-        if self.circuit.lookup_arrangement(r_stream.node_id, key_tag) is Some(_) {
-          self.circuit.record_shared_hit()
-        }
         // Filter out NULL join keys on inner join; for outer joins keep unmatched NULL-key rows separately
-        let l_non_null = @operators.filter(self.circuit, cur_stream, fn(r) {
-          build_key(r, l_key_fns) is Some(_)
-        })
-        let r_non_null = @operators.filter(self.circuit, r_stream, fn(r) {
-          build_key(r, r_key_fns) is Some(_)
-        })
-        let l_idx = @operators.map_index(
-          self.circuit,
-          l_non_null,
-          fn(r) { build_key(r, l_key_fns).unwrap() },
-          fn(r) { r },
-        )
-        let r_idx = @operators.map_index(
-          self.circuit,
-          r_non_null,
-          fn(r) { build_key(r, r_key_fns).unwrap() },
-          fn(r) { r },
-        )
+        let l_tag_sb = StringBuilder()
+        for idx_k, ke in lk_exprs {
+          if idx_k > 0 {
+            l_tag_sb.write_char(',')
+          }
+          match ke {
+            Col(_, cn, _) => l_tag_sb.write_string(cn)
+            _ => l_tag_sb.write_string("expr_\{idx_k}")
+          }
+        }
+        let r_tag_sb = StringBuilder()
+        for idx_k, ke in rk_exprs {
+          if idx_k > 0 {
+            r_tag_sb.write_char(',')
+          }
+          match ke {
+            Col(_, cn, _) => r_tag_sb.write_string(cn)
+            _ => r_tag_sb.write_string("expr_\{idx_k}")
+          }
+        }
+        let l_tag = l_tag_sb.to_string()
+        let r_tag = r_tag_sb.to_string()
         match jc.kind {
-          Inner =>
-            cur_stream = @operators.join(self.circuit, l_idx, r_idx, fn(
-              _,
-              lr,
-              rr,
-            ) {
-              lr.concat(rr)
-            })
-          Left => {
-            let matched_or_unmatched = @operators.left_join(
+          Inner => {
+            // Reuse shared arrangements across views/joins on identical (source_node_id, key_cols)!
+            let l_arr = match
+              self.arrangements.get((cur_stream.node_id, l_tag)) {
+              Some(existing) => {
+                self.circuit.record_shared_hit()
+                existing
+              }
+              None => {
+                let l_non_null = @operators.filter(self.circuit, cur_stream, fn(
+                  r,
+                ) {
+                  build_key(r, l_key_fns) is Some(_)
+                })
+                let arr = @operators.arrange_by(
+                  self.circuit,
+                  l_non_null,
+                  l_tag,
+                  fn(r) { build_key(r, l_key_fns).unwrap() },
+                  fn(r) { r },
+                  self.arrangements,
+                )
+                self.arrangements.set((cur_stream.node_id, l_tag), arr)
+                arr
+              }
+            }
+            let r_arr = match self.arrangements.get((r_stream.node_id, r_tag)) {
+              Some(existing) => {
+                self.circuit.record_shared_hit()
+                existing
+              }
+              None => {
+                let r_non_null = @operators.filter(self.circuit, r_stream, fn(
+                  r,
+                ) {
+                  build_key(r, r_key_fns) is Some(_)
+                })
+                let arr = @operators.arrange_by(
+                  self.circuit,
+                  r_non_null,
+                  r_tag,
+                  fn(r) { build_key(r, r_key_fns).unwrap() },
+                  fn(r) { r },
+                  self.arrangements,
+                )
+                self.arrangements.set((r_stream.node_id, r_tag), arr)
+                arr
+              }
+            }
+            cur_stream = @operators.join_arrangements(
               self.circuit,
-              l_idx,
-              r_idx,
+              l_arr,
+              r_arr,
               fn(_, lr, rr) { lr.concat(rr) },
-              fn(_, lr) { lr.concat(Row::nulls(r_width)) },
-            )
-            // Left rows whose join key contains NULL never match right rows -> emit with NULL_R
-            let l_null_rows = @operators.filter(self.circuit, cur_stream, fn(
-              r,
-            ) {
-              build_key(r, l_key_fns) is None
-            })
-            let l_null_padded = @operators.map(self.circuit, l_null_rows, fn(
-              lr,
-            ) {
-              lr.concat(Row::nulls(r_width))
-            })
-            cur_stream = @operators.add(
-              self.circuit,
-              matched_or_unmatched,
-              l_null_padded,
             )
           }
-          Full => {
-            let foj = @operators.full_outer_join(
+          Left | Full => {
+            let l_non_null = @operators.filter(self.circuit, cur_stream, fn(r) {
+              build_key(r, l_key_fns) is Some(_)
+            })
+            let r_non_null = @operators.filter(self.circuit, r_stream, fn(r) {
+              build_key(r, r_key_fns) is Some(_)
+            })
+            let l_idx = @operators.map_index(
               self.circuit,
-              l_idx,
-              r_idx,
-              fn(_, lr, rr) { lr.concat(rr) },
-              fn(_, lr) { lr.concat(Row::nulls(r_width)) },
-              fn(_, rr) { Row::nulls(l_width).concat(rr) },
+              l_non_null,
+              fn(r) { build_key(r, l_key_fns).unwrap() },
+              fn(r) { r },
             )
-            let l_null_rows = @operators.map(
+            let r_idx = @operators.map_index(
               self.circuit,
-              @operators.filter(self.circuit, cur_stream, fn(r) {
+              r_non_null,
+              fn(r) { build_key(r, r_key_fns).unwrap() },
+              fn(r) { r },
+            )
+            if jc.kind == Left {
+              let matched_or_unmatched = @operators.left_join(
+                self.circuit,
+                l_idx,
+                r_idx,
+                fn(_, lr, rr) { lr.concat(rr) },
+                fn(_, lr) { lr.concat(Row::nulls(r_width)) },
+              )
+              let l_null_rows = @operators.filter(self.circuit, cur_stream, fn(
+                r,
+              ) {
                 build_key(r, l_key_fns) is None
-              }),
-              fn(lr) { lr.concat(Row::nulls(r_width)) },
-            )
-            let r_null_rows = @operators.map(
-              self.circuit,
-              @operators.filter(self.circuit, r_stream, fn(r) {
-                build_key(r, r_key_fns) is None
-              }),
-              fn(rr) { Row::nulls(l_width).concat(rr) },
-            )
-            cur_stream = @operators.add(
-              self.circuit,
-              @operators.add(self.circuit, foj, l_null_rows),
-              r_null_rows,
-            )
+              })
+              let l_null_padded = @operators.map(self.circuit, l_null_rows, fn(
+                lr,
+              ) {
+                lr.concat(Row::nulls(r_width))
+              })
+              cur_stream = @operators.add(
+                self.circuit,
+                matched_or_unmatched,
+                l_null_padded,
+              )
+            } else {
+              let foj = @operators.full_outer_join(
+                self.circuit,
+                l_idx,
+                r_idx,
+                fn(_, lr, rr) { lr.concat(rr) },
+                fn(_, lr) { lr.concat(Row::nulls(r_width)) },
+                fn(_, rr) { Row::nulls(l_width).concat(rr) },
+              )
+              let l_null_rows = @operators.map(
+                self.circuit,
+                @operators.filter(self.circuit, cur_stream, fn(r) {
+                  build_key(r, l_key_fns) is None
+                }),
+                fn(lr) { lr.concat(Row::nulls(r_width)) },
+              )
+              let r_null_rows = @operators.map(
+                self.circuit,
+                @operators.filter(self.circuit, r_stream, fn(r) {
+                  build_key(r, r_key_fns) is None
+                }),
+                fn(rr) { Row::nulls(l_width).concat(rr) },
+              )
+              cur_stream = @operators.add(
+                self.circuit,
+                @operators.add(self.circuit, foj, l_null_rows),
+                r_null_rows,
+              )
+            }
           }
           Cross => ()
         }
@@ -1869,4 +1942,21 @@ pub fn SqlEngine::fused_aggregates(self : SqlEngine) -> Int32 {
 /// List all registered materialized view names.
 pub fn SqlEngine::view_names(self : SqlEngine) -> Array[String] {
   self.view_names
+}
+
+///|
+/// List all registered base table names.
+pub fn SqlEngine::table_names(self : SqlEngine) -> Array[String] {
+  self.table_names
+}
+
+///|
+/// Return a human-readable EXPLAIN summary including optimizer statistics and circuit IR.
+pub fn SqlEngine::explain(self : SqlEngine) -> String {
+  let sb = StringBuilder()
+  sb.write_string(
+    "SqlEngine Optimizer: pushed_predicates=\{self.pushed_down_predicates}, fused_aggregates=\{self.fused_aggregates}, shared_index_hits=\{self.circuit.graph().shared_arrangement_hits()}\n",
+  )
+  sb.write_string(self.circuit.graph().explain_summary())
+  sb.to_string()
 }

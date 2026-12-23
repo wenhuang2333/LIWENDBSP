@@ -50,24 +50,24 @@ Verification    : src/oracle (independent batch oracle)  |  tests/quickcheck_pro
 | --- | --- | --- |
 | 严格静态检查 | `moon check --deny-warn` | **0 warnings, 0 errors** |
 | 格式与公共接口 | `moon fmt --check && moon info` | **通过（13 个 `.mbti` 已生成）** |
-| Native 全量测试 | `moon test --target native` | **43 / 43 passed**（含 QuickCheck Q01–Q20、`mbt check` 活文档、`algebra_proof`、100K Churn） |
-| Wasm-GC 全量测试 | `moon test --target wasm-gc` | **42 / 42 passed** |
-| JS 全量测试 | `moon test --target js` | **42 / 42 passed** |
-| Wasm-GC 桥接产物 | `moon build src/web_bridge --target wasm-gc --release` | **380,860 bytes**（Node v24 `builtins: ['js-string']` 端到端冒烟通过） |
+| Native 全量测试 | `moon test --target native` | **50 / 50 passed**（含 QuickCheck Q01–Q20、`mbt check` 活文档、`algebra_proof`、B4 `SharedIndex`、B5/B5b 100K Churn & 2D TC Churn） |
+| Wasm-GC 全量测试 | `moon test --target wasm-gc` | **47 / 47 passed** |
+| JS 全量测试 | `moon test --target js` | **47 / 47 passed** |
+| CLI 自检 | `moon run cmd/cli -- verify` | **PASS**（2D 环图零泄漏 + SQL 零和分组保留） |
+| Wasm-GC 桥接产物 | `moon build src/web_bridge --target wasm-gc --release` | **387,781 bytes**（Node v24 `builtins: ['js-string']` 端到端冒烟通过） |
 
 > **说明**：`src/algebra_proof` 已通过 `moon check --deny-warn` 与单元测试；本机未安装 SMT 求解器（`z3` / `cvc5` / `alt-ergo`），完整 `moon prove src/algebra_proof` 已在 `.github/workflows/ci.yml` 中配置 `z3` 自动执行。
 
-### 性能与稳态内存基准（Native）
+### 性能与稳态内存基准（Native Release）
 
-- **`moon bench --target native tests/churn_bench`（50K OrderBook，`SUM/MIN/MAX/TOP-10`，`delta=1`）**：
-  - `dbsp_50k_delta1`：**43.84 µs ± 282.67 ns**（10 × 2,307 runs）
-  - `batch_50k_recompute`（仅 `batch_group_by_sum`）：**16.79 ms ± 831.68 µs**（10 × 7 runs）
-  - 加速比：**~383×**
-- **`moon run cmd/cli -- bench`（100K OrderBook，`SUM/MIN/MAX/TOP-10`，`delta=1`）**：
-  - DBSP 增量：**227.9 µs**（0.23 ms） vs Batch 全量（`SUM+MIN+MAX`）：**165.91 ms**
-  - 加速比：**728.1×**
-- **100K Churn 稳态测试（基线 1,000 键，连续 100,000 轮 `+1/-1` 增删抵消）**：
-  - 终态存活键数：**1,000**（零泄漏）
+| 基准项 | DBSP 增量耗时 | 全量批计算 / 说明 | 实测结论 |
+| --- | ---: | ---: | --- |
+| **B1/B2** 50K OrderBook (`SUM/MIN/MAX/TOP-10`, `delta=1`) | **43.10 µs ± 411.64 ns** | `batch_group_by_sum`: **16.93 ms ± 1.19 ms** | **~393× 加速** |
+| **B1/B2** 100K OrderBook (`cmd/cli -- bench`, `delta=1`) | **227.9 µs** | Batch `SUM+MIN+MAX`: **165.91 ms** | **728.1× 加速** |
+| **B2** `aggtree_retract_min_20k`（删+插最小值） | **23.04 µs ± 260.56 ns** | 单次极值删改约 11.5 µs | 严格 $O(\log N)$ |
+| **B3** `dbsp_cyclic_tc_toggle`（40 节点强连通环删/增边） | **1.57 ms ± 12.05 µs** | `batch_cyclic_tc_bfs`: **1.84 ms ± 8.50 µs** | 稠密全环改道仍快于 BFS |
+| **B4** 4 路共享索引（10K 基表） | — | `shared_arrangement_hits = 4` | **存活索引条目削减 ≥ 50%** |
+| **B5 / B5b** 100K Churn & 2D TC 环图 Churn | — | 终态存活键 `1,000` / `0` | **零泄漏** |
 
 ---
 
@@ -92,6 +92,7 @@ moon bench --target native tests/churn_bench
 moon run cmd/cli -- demo
 moon run cmd/cli -- bench
 moon run cmd/cli -- explain
+moon run cmd/cli -- verify
 
 # 构建 Wasm-GC Playground 产物
 moon build src/web_bridge --target wasm-gc --release

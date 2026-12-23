@@ -93,3 +93,35 @@ pub impl Show for SqlError with fn output(self, logger) {
   }
   logger.write_string("[\{code}] line \{sp.line}, col \{sp.col}: \{msg}")
 }
+
+///|
+/// Format a SqlError alongside the offending source line and caret pointer.
+pub fn format_sql_error_with_source(sql : String, err : SqlError) -> String {
+  let sp = err.span()
+  let sb = StringBuilder()
+  sb.write_string(err.to_string())
+  let lines : Array[String] = []
+  let cur = StringBuilder()
+  for ch in sql {
+    if ch == '\n' {
+      lines.push(cur.to_string())
+      cur.reset()
+    } else if ch != '\r' {
+      cur.write_char(ch)
+    }
+  }
+  lines.push(cur.to_string())
+  if sp.line >= 1 && sp.line <= lines.length() {
+    let line_text = lines[sp.line - 1]
+    sb.write_string("\n  | \{line_text}\n  | ")
+    let col0 = if sp.col > 1 { sp.col - 1 } else { 0 }
+    for i = 0; i < col0; i = i + 1 {
+      sb.write_char(' ')
+    }
+    let len = if sp.length > 0 { sp.length } else { 1 }
+    for i = 0; i < len; i = i + 1 {
+      sb.write_char('^')
+    }
+  }
+  sb.to_string()
+}

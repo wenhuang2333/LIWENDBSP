@@ -12,18 +12,19 @@ Pure MoonBit **DBSP** (VLDB 2023 Best Paper) automatic incremental view maintena
 - **Formal Specs (`src/algebra_proof`)**: `proof-enabled = true` package specifying P1–P4 core transition kernels (`distinct_h_verified`, `nested_distinct_step_verified`, `group_presence_emit_verified`, `sparse_norm_add_verified`) for `moon prove`.
 - **Wasm-GC Playground & CLI (`src/web_bridge`, `playground/`, `cmd/cli`)**: Zero-copy `use-js-builtin-string` Wasm-GC module (**380 KB** release) with JS ES Module fallback and 3 interactive scenarios.
 
-## Quick Verification Results (Measured Locally on 2026-12-22)
+## Quick Verification Results (Measured Locally on 2026-12-23)
 
-- **Native (`moon test --target native`)**: 43 / 43 passed (including QuickCheck Q01–Q20, `README.mbt.md` `mbt check` examples, `algebra_proof` sanity tests, & 100K Churn steady-state test).
-- **Wasm-GC (`moon test --target wasm-gc`)**: 42 / 42 passed.
-- **JS (`moon test --target js`)**: 42 / 42 passed.
-- **`moon bench --target native tests/churn_bench` (release, 50K OrderBook `SUM/MIN/MAX/TOP-10`, delta=1)**:
-  - `dbsp_50k_delta1`: **43.84 µs ± 282.67 ns** (10 × 2,307 runs)
-  - `batch_50k_recompute` (`batch_group_by_sum` only): **16.79 ms ± 831.68 µs** (10 × 7 runs) — **383× faster**
+- **Native (`moon test --target native`)**: 50 / 50 passed (including QuickCheck Q01–Q20, `README.mbt.md` `mbt check`, `algebra_proof`, B4 `SharedIndex`, B5 100K Churn, & B5b 2D TC Churn).
+- **Wasm-GC (`moon test --target wasm-gc`)**: 47 / 47 passed.
+- **JS (`moon test --target js`)**: 47 / 47 passed.
+- **CLI Verify (`moon run cmd/cli -- verify`)**: passed (2D cyclic TC zero leak + SQL zero-sum active group preservation).
+- **`moon bench --target native tests/churn_bench` (release)**:
+  - `dbsp_50k_delta1`: **43.10 µs ± 411.64 ns** vs `batch_group_by_sum` **16.93 ms ± 1.19 ms** (**~393× faster**)
+  - `aggtree_retract_min_20k` (delete + reinsert min): **23.04 µs ± 260.56 ns**
+  - `dbsp_cyclic_tc_toggle` (40-node strongly-connected rings): **1.57 ms ± 12.05 µs** vs `batch_cyclic_tc_bfs` **1.84 ms ± 8.50 µs**
 - **CLI 100K OrderBook (`cmd/cli -- bench`, `SUM + MIN + MAX + TOP-10`, delta=1)**:
   - DBSP incremental: **227.9 µs** (0.23 ms) vs Batch `SUM+MIN+MAX`: **165.91 ms** — **728.1× faster**
-- **100K Churn (`+1/-1` × 100,000 rounds, baseline=1,000)**: final live keys = **1,000** (zero leak).
-- **Wasm-GC `web_bridge.wasm` release artifact**: **380,860 bytes** (verified end-to-end in Node v24 with `builtins: ['js-string']`).
+- **Wasm-GC `web_bridge.wasm` release artifact**: **387,781 bytes** (verified end-to-end in Node v24 with `builtins: ['js-string']`).
 
 ## Runnable Examples
 

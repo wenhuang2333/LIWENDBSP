@@ -152,6 +152,67 @@ fn run_explain() -> Unit raise {
 }
 
 ///|
+fn run_verify() -> Unit raise {
+  println("=== LIWENDBSP End-to-End Oracle Verification ===")
+  // 1. Cyclic module graph alt-path & self-supporting cycle
+  let c = @circuit.RootCircuit::new()
+  let (ein, edges) : (
+    @circuit.InputHandle[@algebra.ZSet[(String, String)]],
+    @circuit.Stream[@algebra.ZSet[(String, String)]],
+  ) = @operators.input_zset(c)
+  let tc = @operators.output_zset(c, @operators.transitive_closure(c, edges))
+  let full : @algebra.ZSet[(String, String)] = @algebra.ZSet::empty()
+  let inc : @algebra.ZSet[(String, String)] = @algebra.ZSet::empty()
+  let seq : Array[@algebra.ZSet[(String, String)]] = [
+    @algebra.ZSet::from_array([
+      (("A", "B"), 1L),
+      (("A", "C"), 1L),
+      (("C", "B"), 1L),
+      (("B", "D"), 1L),
+      (("D", "B"), 1L),
+    ]),
+    @algebra.ZSet::from_array([(("A", "B"), -1L)]),
+    @algebra.ZSet::from_array([(("A", "C"), -1L)]),
+    @algebra.ZSet::from_array([
+      (("C", "B"), -1L),
+      (("B", "D"), -1L),
+      (("D", "B"), -1L),
+    ]),
+  ]
+  for d in seq {
+    full.add_in_place(d)
+    ein.set(d)
+    c.step()
+    inc.add_in_place(tc.read())
+    if inc != @oracle.batch_transitive_closure(full) {
+      println("FAIL: transitive_closure mismatch")
+      @env.exit(1)
+    }
+  }
+  if c.total_live_state_entries() != 0 {
+    println("FAIL: residual Trace2D leak detected")
+    @env.exit(1)
+  }
+  println("[PASS] 2D cyclic transitive closure + zero trace leak")
+
+  // 2. SQL IVM zero-sum + SharedIndex + WITH RECURSIVE
+  let eng = @sql.SqlEngine::new()
+  let ddl =
+    #| CREATE TABLE tx (cat STRING, amt INT);
+    #| CREATE VIEW agg AS SELECT cat, COUNT(*), SUM(amt), MIN(amt), MAX(amt) FROM tx GROUP BY cat;
+  eng.exec_ddl(ddl)
+  eng.push_rows("tx", [([Str("x"), Int(10L)], 1L), ([Str("x"), Int(-10L)], 1L)])
+  ignore(eng.step_view("agg"))
+  let snap = eng.get_view_snapshot("agg").to_sorted_array()
+  if snap.length() != 1 || snap[0].0.get(2) != Int(0L) {
+    println("FAIL: zero-sum group lost")
+    @env.exit(1)
+  }
+  println("[PASS] SQL zero-sum active group preservation")
+  println("All verification checks passed.")
+}
+
+///|
 fn main {
   let cmd = @argparse.Command(
     "liwendbsp",
@@ -160,6 +221,7 @@ fn main {
       Command("demo", about="Run live cyclic dependency graph demo"),
       Command("bench", about="Run Native 100K benchmarks"),
       Command("explain", about="Print Graphviz DOT for recursive SQL view"),
+      Command("verify", about="Run end-to-end oracle and zero-leak checks"),
     ],
   )
   let argv = @env.args()
@@ -184,6 +246,13 @@ fn main {
           run_explain() catch {
             e => {
               println("explain error: \{e}")
+              @env.exit(1)
+            }
+          }
+        Some(("verify", _)) =>
+          run_verify() catch {
+            e => {
+              println("verify error: \{e}")
               @env.exit(1)
             }
           }

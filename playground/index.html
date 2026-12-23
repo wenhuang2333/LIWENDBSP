@@ -43,6 +43,14 @@
           <button id="btn-del-cycle" class="btn btn-danger">删除环入口 app → plugin_a（孤立环撤回）</button>
           <button id="btn-restore-graph" class="btn btn-ghost">恢复完整图</button>
         </div>
+        <div class="replay-bar hidden" id="nested-replay-bar">
+          <div class="replay-top">
+            <span>嵌套迭代步进回放 (ChildCircuit j): <strong id="replay-j-label">ALL</strong></span>
+            <button id="btn-replay-all" class="btn-link">全部</button>
+          </div>
+          <input id="replay-slider" type="range" min="0" max="0" value="0" />
+          <div id="replay-detail" class="replay-detail"></div>
+        </div>
         <div class="kv-grid">
           <div class="kv-card">
             <h3>可达模块 (reach)</h3>
@@ -57,6 +65,11 @@
 
       <div id="controls-order" class="control-group hidden">
         <div class="btn-row">
+          <select id="order-scale" class="select-input" aria-label="Order dataset scale">
+            <option value="20000" selected>20,000 行</option>
+            <option value="100000">100,000 行</option>
+          </select>
+          <button id="btn-order-reload" class="btn btn-ghost">重建规模</button>
           <button id="btn-order-insert" class="btn btn-primary">注入 1 笔高额订单 (+1)</button>
           <button id="btn-order-zero" class="btn btn-warn">退款冲正测试（SUM=0 组保留）</button>
           <button id="btn-order-min" class="btn btn-danger">撤回当前最低价（AggTree 恢复）</button>
@@ -83,6 +96,12 @@
           <button id="btn-sql-sample-err" class="btn btn-warn">示例：窗口函数诊断</button>
         </div>
         <div id="sql-diag" class="diag-box hidden"></div>
+        <div class="inject-row">
+          <select id="sql-table-select" class="select-input" aria-label="Target SQL table"></select>
+          <input id="sql-row-input" class="text-input" value='["A","D"]' aria-label="Row JSON array" />
+          <button id="btn-sql-insert" class="btn btn-primary">+1</button>
+          <button id="btn-sql-delete" class="btn btn-danger">-1</button>
+        </div>
         <div class="kv-card">
           <h3>物化视图输出快照</h3>
           <div id="sql-rows" class="mini-table"></div>

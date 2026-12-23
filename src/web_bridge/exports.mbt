@@ -557,8 +557,17 @@ pub fn compile_sql_view(sid : Int32, sql_text : String) -> String {
     views_sb.write_string("\"\{esc_json(vn)}\"")
   }
   views_sb.write_char(']')
+  let tables_sb = StringBuilder()
+  tables_sb.write_char('[')
+  for i, tn in engine.table_names() {
+    if i > 0 {
+      tables_sb.write_char(',')
+    }
+    tables_sb.write_string("\"\{esc_json(tn)}\"")
+  }
+  tables_sb.write_char(']')
   ok_json(
-    "{\"topology\":\{topo},\"views\":\{views_sb.to_string()},\"pushed_predicates\":\{engine.pushed_down_predicates()},\"fused_aggregates\":\{engine.fused_aggregates()},\"shared_hits\":\{engine.circuit().graph().shared_arrangement_hits()}}",
+    "{\"topology\":\{topo},\"tables\":\{tables_sb.to_string()},\"views\":\{views_sb.to_string()},\"pushed_predicates\":\{engine.pushed_down_predicates()},\"fused_aggregates\":\{engine.fused_aggregates()},\"shared_hits\":\{engine.circuit().graph().shared_arrangement_hits()}}",
   )
 }
 

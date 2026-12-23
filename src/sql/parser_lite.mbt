@@ -780,18 +780,46 @@ fn Parser::parse_select_core(self : Parser) -> SelectCore raise SqlError {
       ignore(self.bump())
       items.push(Wildcard)
     } else {
-      let expr = self.parse_expr()
-      // Detect `t.*` if needed (simplified: handle alias after expr)
-      let alias_opt : String? = if self.eat_kw("AS") {
-        let (a, _) = self.expect_ident_lower()
-        Some(a)
-      } else if self.cur.kind == Ident && !is_clause_keyword(self.cur.upper) {
-        let (a, _) = self.expect_ident_lower()
-        Some(a)
-      } else {
-        None
+      let mut is_tbl_wild = false
+      if self.cur.kind == Ident {
+        // Speculative lookahead for `alias.*`
+        let saved_pos = self.lexer.pos
+        let saved_line = self.lexer.line
+        let saved_col = self.lexer.col
+        let saved_win = self.lexer.last_window_seconds
+        let saved_cur = self.cur
+        let saved_vw = self.view_window_seconds
+        let first_tok = self.bump()
+        if self.cur.kind == Dot {
+          ignore(self.bump())
+          if self.cur.kind == Star {
+            ignore(self.bump())
+            items.push(TableWildcard(ascii_lower(first_tok.lexeme)))
+            is_tbl_wild = true
+          }
+        }
+        if !is_tbl_wild {
+          self.lexer.pos = saved_pos
+          self.lexer.line = saved_line
+          self.lexer.col = saved_col
+          self.lexer.last_window_seconds = saved_win
+          self.cur = saved_cur
+          self.view_window_seconds = saved_vw
+        }
       }
-      items.push(ExprItem(expr, alias_opt))
+      if !is_tbl_wild {
+        let expr = self.parse_expr()
+        let alias_opt : String? = if self.eat_kw("AS") {
+          let (a, _) = self.expect_ident_lower()
+          Some(a)
+        } else if self.cur.kind == Ident && !is_clause_keyword(self.cur.upper) {
+          let (a, _) = self.expect_ident_lower()
+          Some(a)
+        } else {
+          None
+        }
+        items.push(ExprItem(expr, alias_opt))
+      }
     }
     if self.cur.kind == Comma {
       ignore(self.bump())

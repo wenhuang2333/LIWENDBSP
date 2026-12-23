@@ -216,3 +216,59 @@ test "sql: TotalFloat64 canonicalizes -0.0 and NaN" {
   assert_eq(nan1, nan1)
   assert_true(Compare::compare(p0, nan1) < 0)
 }
+
+///|
+test "sql: table wildcard t.*, shared index reuse, cascading views, and caret diagnostics" {
+  let engine = @sql.SqlEngine::new()
+  let ddl =
+    #| CREATE TABLE orders (id INT, uid INT, amount INT);
+    #| CREATE TABLE users (uid INT, name STRING);
+    #| CREATE TABLE regions (uid INT, region STRING);
+    #| CREATE VIEW v1 AS SELECT o.*, u.name FROM orders o INNER JOIN users u ON o.uid = u.uid;
+    #| CREATE VIEW v2 AS SELECT o.id, r.region FROM orders o INNER JOIN regions r ON o.uid = r.uid;
+    #| CREATE VIEW v3 AS SELECT id, name FROM v1 WHERE amount >= 50;
+  engine.exec_ddl(ddl)
+  assert_true(engine.circuit().graph().shared_arrangement_hits() >= 1)
+  assert_eq(engine.table_names().length(), 3)
+  engine.push_rows("orders", [
+    ([Int(1L), Int(10L), Int(100L)], 1L),
+    ([Int(2L), Int(10L), Int(20L)], 1L),
+  ])
+  engine.push_rows("users", [([Int(10L), Str("Alice")], 1L)])
+  engine.push_rows("regions", [([Int(10L), Str("APAC")], 1L)])
+  engine.step()
+  assert_eq(engine.get_view_snapshot("v1").length(), 2)
+  assert_eq(engine.get_view_snapshot("v2").length(), 2)
+  assert_eq(engine.get_view_snapshot("v3").length(), 1)
+  assert_true(engine.explain().contains("shared_index_hits="))
+
+  // Verify caret source snippet diagnostic
+  let bad = "CREATE TABLE x (a INT);\nCREATE VIEW b AS SELECT RANDOM() FROM x;"
+  let formatted = try {
+    engine.exec_ddl(bad)
+    ""
+  } catch {
+    e => @sql.format_sql_error_with_source(bad, e)
+  }
+  assert_true(formatted.contains("SQL-E408"))
+  assert_true(formatted.contains("^"))
+}
+
+///|
+test "sql: FULL OUTER JOIN, non-recursive WITH CTE, CASE WHEN, and scalar funcs" {
+  let engine = @sql.SqlEngine::new()
+  let ddl =
+    #| CREATE TABLE l (k INT, lv INT);
+    #| CREATE TABLE r (k INT, rv INT);
+    #| CREATE VIEW foj AS
+    #|   WITH pos_l AS (SELECT k, lv FROM l WHERE lv > 0)
+    #|   SELECT pos_l.k, COALESCE(pos_l.lv, -1), COALESCE(r.rv, -1),
+    #|     CASE WHEN r.rv IS NULL THEN 'LEFT' ELSE 'MATCH_OR_RIGHT' END
+    #|   FROM pos_l FULL OUTER JOIN r ON pos_l.k = r.k;
+  engine.exec_ddl(ddl)
+  engine.push_rows("l", [([Int(1L), Int(10L)], 1L), ([Int(2L), Int(-5L)], 1L)])
+  engine.push_rows("r", [([Int(1L), Int(20L)], 1L), ([Int(3L), Int(30L)], 1L)])
+  engine.step()
+  // l(2,-5) filtered by CTE; remaining: (1,10,20,MATCH_OR_RIGHT) and (NULL,-1,30,MATCH_OR_RIGHT)
+  assert_eq(engine.get_view_snapshot("foj").length(), 2)
+}
